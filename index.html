@@ -87,18 +87,18 @@ table{width:100%;border-collapse:collapse;font-size:12px}th{color:var(--sub);fon
 .sheet .ttl i{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin:-12px -10px -12px 0}
 .dl{min-height:40px}
 /* V119: 선택 모드 · 통화 시작 창 · 관리 정보 */
-.ca2.sel{width:auto;padding:0 14px;font-size:13px;font-weight:700}.ca2.sel.on{background:#5b6cf0;color:#fff}
+.fab{position:fixed;right:max(14px,calc(50% - 266px));bottom:calc(18px + env(safe-area-inset-bottom));z-index:6;min-height:52px;padding:0 22px;border:0;border-radius:26px;background:#5b6cf0;color:#fff;font-size:16px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.55);cursor:pointer;-webkit-tap-highlight-color:transparent}body.hasfab{padding-bottom:88px}body.hasfab .ut{bottom:calc(80px + env(safe-area-inset-bottom))}#sh .ov,#sh .sheet{z-index:7}
 .lh.s{grid-template-columns:30px fit-content(21%) minmax(0,1fr) auto}.lh b .nmt{display:block;line-height:1.2}.ln .n .il{display:block;white-space:nowrap;overflow:hidden}.ln .n .l1{font-size:12px}   /* V144: 이름 칸을 좁게 고정(긴 이름은 작은 글자) → 정보 칸이 항상 같은 폭 */
 .ck{width:24px;height:24px;border-radius:7px;border:2px solid var(--sub);display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:15px;font-weight:700}
 .ck.on{background:#5b6cf0;border-color:#5b6cf0}.ck.on::after{content:'✓'}.ck.no{opacity:.3}
 .ga{border:0;background:rgba(124,140,248,.16);color:inherit;font-size:14px;font-weight:700;padding:0 12px 0 6px;min-height:44px;margin-left:6px;border-radius:12px;display:inline-flex;align-items:center;gap:7px;cursor:pointer}
 body.selmode .gh .gn{flex:0 1 auto}body.selmode .gh .gi{margin-left:auto}.ck.part{background:#5b6cf0;border-color:#5b6cf0}.ck.part::after{content:'▬';font-size:11px}
-.sbar{flex-wrap:wrap}.sbar .l2{display:flex;gap:8px;width:100%}.sbar .l2 button{flex:1}.sbar .tg{font-size:11px;background:#5b6cf0;color:#fff;padding:2px 8px;border-radius:8px;margin-left:6px;font-weight:700}
+.sbar .l2{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}.sbar .l2 button{flex:1 1 0;min-height:52px;padding:0 6px}.sbar .l2 .bw{flex:1 0 100%}.sbar .l2 [data-sb=upd]{flex-grow:2}.sbar .l2 [data-sb=go]{flex-grow:3;font-size:16.5px}.sbar .tg{display:block;width:max-content;margin:2px auto 0;font-size:11px;background:#5b6cf0;color:#fff;padding:2px 8px;border-radius:8px;font-weight:700}
 .bw{background:rgba(255,107,94,.18);color:#ff9d92;border:1px solid #ff6b5e!important}
-.sbar{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:auto;display:flex;gap:8px;align-items:center;background:var(--card);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));z-index:8}
-.sbar b{flex:1;font-size:14px}.sbar button,.cs .bt2 button{border:0;border-radius:12px;min-height:46px;padding:0 16px;font-size:14px;font-weight:700;cursor:pointer}
-.b0{background:var(--line);color:var(--tx)}.b1{background:#5b6cf0;color:#fff}.b1:disabled{opacity:.4;cursor:default}.b0:disabled{opacity:.4;cursor:default}
-body.selmode{padding-bottom:84px}
+.sbar{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:auto;display:grid;grid-template-columns:2fr 1.5fr 1.5fr;gap:10px 8px;align-items:center;background:var(--card);border-top:1px solid var(--line);padding:12px 14px calc(14px + env(safe-area-inset-bottom));z-index:8}
+.sbar b{justify-self:center;text-align:center;font-size:16px}.sbar button,.cs .bt2 button{border:0;border-radius:12px;min-height:46px;padding:0 16px;font-size:14px;font-weight:700;cursor:pointer}
+.b0{background:var(--line);color:var(--tx)}.b1{background:#5b6cf0;color:#fff}.b1:disabled{opacity:.4;cursor:default}.b0:disabled{opacity:.4;cursor:default}.sbar button.sbx,.sbar button.sbc{min-height:48px;border-radius:24px;padding:0;white-space:nowrap;color:var(--tx)}.sbar button.sbx{background:none;border:1.5px solid #4a4f59}.sbar button.sbx:disabled{opacity:.4;cursor:default}.sbar button.sbc{background:var(--line);border:1.5px solid var(--line)}
+body.selmode{padding-bottom:160px}
 .small.blue,.n small.blue{color:#7c8cf8}.n small.okt{color:#22c55e;font-weight:700}.n small.amb{color:var(--amb)}
 .cx{border:1px solid #7c8cf8;background:none;color:#7c8cf8;border-radius:8px;font-size:11px;padding:1px 8px;margin-left:6px;min-height:26px;cursor:pointer}
 .cs .ov,.cs .sheet{z-index:10}.cs .sheet{max-height:92vh;overflow:auto}.cs .pl{font-size:13px;border-bottom:1px solid var(--line);padding:6px 0;display:flex;justify-content:space-between}.cs .pl span{color:var(--sub)}.cs .pl span.f{color:#7c8cf8}
@@ -163,10 +163,10 @@ table.tb{table-layout:fixed}.tb th,.tb td{padding:9px 2px;white-space:nowrap;ove
 #sec .none{color:var(--sub);text-align:center;padding:28px 0;font-size:13px}
 /* V220: 그룹 제목줄 선택칸이 .gh span 의 회색·작은 글씨를 물려받아 ✓ 가 흐리던 것 */
 .gh span.ck{color:#fff;font-size:15px;font-weight:700}
-body.selmode .ut{bottom:calc(128px + env(safe-area-inset-bottom))}   /* V220: 되돌리기 알림이 선택 막대를 가리지 않게 */
+body.selmode .ut{bottom:calc(146px + env(safe-area-inset-bottom))}   /* V220: 되돌리기 알림이 선택 막대를 가리지 않게 */
 </style></head><body>
 <div class="top"><b>통화체크 현황</b><small id="upd">불러오는 중…</small><button id="secB" aria-label="기기 승인·접근 기록" style="display:none"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z"/><path d="M12 8.5v4.2M12 15.8v.1"/></svg><u></u></button></div>
-<div class="bar2"><div class="seg"><button id="bL" class="on">카드·목록</button><button id="bT">표로 보기</button></div><button id="bS" class="ca2 sel" style="display:none">선택</button><button id="bC" class="ca2"><i>⇳</i><span>모두 펼치기</span><u style="display:none">0</u></button></div>
+<div class="bar2"><div class="seg"><button id="bL" class="on">카드·목록</button><button id="bT">표로 보기</button></div><button id="bC" class="ca2"><i>⇳</i><span>모두 펼치기</span><u style="display:none">0</u></button></div><button id="bS" class="fab" style="display:none">✓ 선택</button>
 <div id="sum" class="sum"></div><div id="nxt"></div><div id="alb"></div><div id="v"></div>
 <div id="sec" style="display:none"><div class="ov" data-secx="1"></div><div class="sheet"><div class="hd2"></div><div class="chh"><div class="chs"><button data-sect="reg">승인 대기</button><button data-sect="acc">접근 기록</button></div><i data-secx="1" aria-label="닫기">✕</i></div><div id="secBody"><div id="reg"></div><div id="acc"></div></div></div></div>
 <script>
@@ -477,7 +477,7 @@ function drawSheet() {   // V115: ▶ 다음 통화 시각을 누르면 뜨는 �
   if (!el) { el = document.createElement('div'); el.id = 'sh'; document.body.appendChild(el); }
   el.innerHTML = `<div class="ov"></div><div class="sheet"><div class="hd2"></div><div class="ttl"><b>${E(r.label)} · 다음 통화 예정</b><i class="sx">✕</i></div>${nextBox(r)}<div class="m" style="color:var(--sub);font-size:11px;margin-top:10px">자동 발신 기준 · 바깥을 누르면 닫혀요</div></div>`;
 }
-function render() { renderMain(); syncBC(); if (sel) selBar(); const bs = $('bS'); if (bs) bs.style.display = data && data.canDel && mode === 'list' ? '' : 'none'; if (sel && data) { data.rows.forEach(r => { if (sel.has(r.key) && !canSel(r)) sel.delete(r.key); }); [...sel].forEach(k => { if (!data.rows.some(r => r.key === k)) sel.delete(k); }); } selBar(); }
+function render() { renderMain(); syncBC(); if (sel) selBar(); const bs = $('bS'); const fab = !!(data && data.canDel && mode === 'list' && !sel); if (bs) bs.style.display = fab ? '' : 'none'; document.body.classList.toggle('hasfab', fab); if (sel && data) { data.rows.forEach(r => { if (sel.has(r.key) && !canSel(r)) sel.delete(r.key); }); [...sel].forEach(k => { if (!data.rows.some(r => r.key === k)) sel.delete(k); }); } selBar(); }
 function albHtml(R) {   // V127: 관리자용 모음 알림 — 변경일·해지일 D-3~당일, 날짜·종류가 같은 그룹은 한 줄
   const m = new Map();
   groups(R).forEach(g => { const p = grpPeriod(g.list); if (!p) return;
@@ -819,11 +819,11 @@ function selBar() {
   if (!sel) { document.body.style.paddingBottom = ''; if (el) el.remove(); return; }
   if (!el) { el = document.createElement('div'); el.id = 'sbar'; el.className = 'sbar'; document.body.appendChild(el); }
   const n = phoneRows().length, pd = pendSel(), nu = updRows().length;
-  document.body.style.paddingBottom = '150px';
+  document.body.style.paddingBottom = pd.length ? '224px' : '160px';
   const ub = `<button class="b0" data-sb="upd"${nu && !updBusy ? '' : ' disabled'}>${updPend ? '보낼 예정…' : updBusy ? '보내는 중…' : '⬆ 앱 업데이트' + (nu < n ? ' ' + nu + '대' : '')}</button>`;   // V220: 한 번 누르면 5초 뒤 전송(그 안에 되돌리기)
   el.innerHTML = (pd.length
-    ? `<b>${n}대 선택<span class="tg">대기 명령 ${pd.length}</span></b><button class="b0" data-sb="x">선택 해제</button><div class="l2"><button class="bw" data-sb="cxall">대기 명령 ${pd.length}개 취소</button>${ub}<button class="b1" data-sb="go"${n ? '' : ' disabled'}>▶ 지금 통화 시작</button></div>`
-    : `<b>${n}대 선택</b><button class="b0" data-sb="x">선택 해제</button><div class="l2">${ub}<button class="b1" data-sb="go"${n ? '' : ' disabled'}>▶ 지금 통화 시작</button></div>`)
+    ? `<div class="l2"><button class="bw" data-sb="cxall">대기 명령 ${pd.length}개 취소</button>${ub}<button class="b1" data-sb="go"${n ? '' : ' disabled'}>▶ 지금 통화 시작</button></div><b>${n}대 선택<span class="tg">대기 명령 ${pd.length}</span></b><button class="sbx" data-sb="x"${sel.size ? '' : ' disabled'}>선택 해제</button><button class="sbc" data-sb="close">✕ 닫기</button>`
+    : `<div class="l2">${ub}<button class="b1" data-sb="go"${n ? '' : ' disabled'}>▶ 지금 통화 시작</button></div><b>${n}대 선택</b><button class="sbx" data-sb="x"${sel.size ? '' : ' disabled'}>선택 해제</button><button class="sbc" data-sb="close">✕ 닫기</button>`)
     + (updMsg ? `<div class="l2" style="font-size:12px;color:var(--sub)">${E(updMsg)}</div>` : '');
 }
 // V216: 고른 폰에 '지금 업데이트' 명령 (앱 V216 이상만 — 옛 앱은 명령을 오해할 수 있어 서버도 거름)
@@ -857,8 +857,7 @@ function updSend(leaving) {
 function setSel(on) {
   if (!on) updMsg = '';
   sel = on ? (sel || new Set()) : null;
-  const b = $('bS'); if (b) { b.textContent = sel ? '완료' : '선택'; b.classList.toggle('on', !!sel); }
-  if (!sel) cs = null;
+    if (!sel) cs = null;
   drawCs(); render();
 }
 function csCalc() {
@@ -930,7 +929,7 @@ document.addEventListener('click', e => {   // 선택 모드·창 (기존 클릭
   if (un) { e.stopImmediatePropagation(); const p = pc.get(un.dataset.un); if (p) { clearTimeout(p.t); p.el.remove(); (p.ids || [un.dataset.un]).forEach(i => pc.delete(i)); render(); selBar(); } return; }
   if (cx) { e.stopImmediatePropagation(); cxQueue(cx.dataset.cx); return; }
   const sb = t.closest('[data-sb]');
-  if (sb) { e.stopImmediatePropagation(); if (sb.dataset.sb === 'x') setSel(false); else if (sb.dataset.sb === 'upd') updClick(); else if (sb.dataset.sb === 'cxall') cxQueueAll(pendSel()); else { cs = Object.assign(csDef(), { err: '', busy: false, edA: false, edM: false }); if (cs.b > CAP(cs.min)) cs.a = cs.b = DEF(cs.min); fixAfter(); drawCs(); } return; }
+  if (sb) { e.stopImmediatePropagation(); if (sb.dataset.sb === 'close') setSel(false); else if (sb.dataset.sb === 'x') { sel.clear(); render(); } else if (sb.dataset.sb === 'upd') updClick(); else if (sb.dataset.sb === 'cxall') cxQueueAll(pendSel()); else { cs = Object.assign(csDef(), { err: '', busy: false, edA: false, edM: false }); if (cs.b > CAP(cs.min)) cs.a = cs.b = DEF(cs.min); fixAfter(); drawCs(); } return; }
   if (t.closest('#cs')) {
     e.stopImmediatePropagation();
     if (t.closest('[data-csx]')) { cs = null; drawCs(); return; }
