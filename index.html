@@ -817,7 +817,7 @@ function selBar() {
   if (!el) { el = document.createElement('div'); el.id = 'sbar'; el.className = 'sbar'; document.body.appendChild(el); }
   const n = phoneRows().length, pd = pendSel(), nu = updRows().length;
   document.body.style.paddingBottom = '150px';
-  const ub = `<button class="b0" data-sb="upd"${nu && !updBusy ? '' : ' disabled'}>${updBusy ? '보내는 중…' : updArm ? nu + '대 업데이트 확인' : '⬆ 앱 업데이트' + (nu < n ? ' ' + nu + '대' : '')}</button>`;   // V216: 두 번 눌러 확인(앱 WebView 는 confirm 이 안 뜸)
+  const ub = `<button class="b0" data-sb="upd"${nu && !updBusy ? '' : ' disabled'}>${updBusy ? '보내는 중…' : updArm ? nu + '대 업데이트할까요?' : '⬆ 앱 업데이트' + (nu < n ? ' ' + nu + '대' : '')}</button>`;   // V216: 두 번 눌러 확인(앱 WebView 는 confirm 이 안 뜸)
   el.innerHTML = (pd.length
     ? `<b>${n}대 선택<span class="tg">대기 명령 ${pd.length}</span></b><button class="b0" data-sb="x">선택 해제</button><div class="l2"><button class="bw" data-sb="cxall">대기 명령 ${pd.length}개 취소</button>${ub}<button class="b1" data-sb="go"${n ? '' : ' disabled'}>▶ 지금 통화 시작</button></div>`
     : `<b>${n}대 선택</b><button class="b0" data-sb="x">선택 해제</button><div class="l2">${ub}<button class="b1" data-sb="go"${n ? '' : ' disabled'}>▶ 지금 통화 시작</button></div>`)
