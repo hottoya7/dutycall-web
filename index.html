@@ -87,7 +87,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}th{color:var(--sub);fon
 .sheet .ttl i{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin:-12px -10px -12px 0}
 .dl{min-height:40px}
 /* V119: 선택 모드 · 통화 시작 창 · 관리 정보 */
-.fab{position:fixed;right:max(14px,calc(50% - 266px));bottom:calc(18px + env(safe-area-inset-bottom));z-index:6;min-height:52px;padding:0 22px;border:0;border-radius:26px;background:#5b6cf0;color:#fff;font-size:16px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.55);cursor:pointer;-webkit-tap-highlight-color:transparent}body.hasfab{padding-bottom:88px}body.hasfab .ut{bottom:calc(80px + env(safe-area-inset-bottom))}#sh .ov,#sh .sheet{z-index:7}
+.fab{position:fixed;right:max(14px,calc(50% - 266px));bottom:calc(14px + env(safe-area-inset-bottom));z-index:6;box-sizing:border-box;width:calc((min(100vw,560px) - 44px) * .3);height:48px;padding:0;white-space:nowrap;border:0;border-radius:24px;background:#5b6cf0;color:#fff;font-size:14px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.55);cursor:pointer;-webkit-tap-highlight-color:transparent}body.hasfab{padding-bottom:80px}body.hasfab .ut{bottom:calc(72px + env(safe-area-inset-bottom))}#sh .ov,#sh .sheet{z-index:7}
 .lh.s{grid-template-columns:30px fit-content(21%) minmax(0,1fr) auto}.lh b .nmt{display:block;line-height:1.2}.ln .n .il{display:block;white-space:nowrap;overflow:hidden}.ln .n .l1{font-size:12px}   /* V144: 이름 칸을 좁게 고정(긴 이름은 작은 글자) → 정보 칸이 항상 같은 폭 */
 .ck{width:24px;height:24px;border-radius:7px;border:2px solid var(--sub);display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:15px;font-weight:700}
 .ck.on{background:#5b6cf0;border-color:#5b6cf0}.ck.on::after{content:'✓'}.ck.no{opacity:.3}
