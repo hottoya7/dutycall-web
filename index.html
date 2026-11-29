@@ -153,10 +153,19 @@ table.tb{table-layout:fixed}.tb th,.tb td{padding:9px 2px;white-space:nowrap;ove
 .ln.al1,.tb tr.al1{background:transparent}.ln.al1.open{background:var(--bg)}.tb tr.al1 td:first-child{box-shadow:inset 3px 0 var(--amb)}
 .ln.al2,.ln.al2.open,.tb tr.al2{background:rgba(229,57,53,.10)}
 }
+/* V218: 승인 대기·접근 기록은 제목줄 방패 아이콘 → 팝업 (주황 = 승인 대기, 빨간 점 = 새 접근 기록) */
+.top small{margin-left:auto}
+#secB{flex:none;position:relative;width:44px;height:44px;margin:-8px -6px -8px 6px;border:0;border-radius:12px;background:none;color:var(--sub);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+#secB u{display:none;position:absolute;right:3px;top:3px;width:9px;height:9px;border-radius:9px;background:var(--red);text-decoration:none}
+#secB.nw u{display:block}#secB.wt{background:#ffa726;color:#231500}
+#secB.wt u{display:block;width:auto;min-width:17px;height:17px;right:-3px;top:-3px;color:#fff;font-size:11px;font-weight:700;line-height:17px;text-align:center}
+#sec .ov,#sec .sheet{z-index:11}#sec .sheet{max-height:85vh;display:flex;flex-direction:column;overflow:hidden}#secBody{overflow:auto;flex:1;min-height:0;-webkit-overflow-scrolling:touch}#sec .chs button.on{background:#5b6cf0;color:#fff;font-weight:700}
+#sec .none{color:var(--sub);text-align:center;padding:28px 0;font-size:13px}
 </style></head><body>
-<div class="top"><b>통화체크 현황</b><small id="upd">불러오는 중…</small></div>
+<div class="top"><b>통화체크 현황</b><small id="upd">불러오는 중…</small><button id="secB" aria-label="기기 승인·접근 기록" style="display:none"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z"/><path d="M12 8.5v4.2M12 15.8v.1"/></svg><u></u></button></div>
 <div class="bar2"><div class="seg"><button id="bL" class="on">카드·목록</button><button id="bT">표로 보기</button></div><button id="bS" class="ca2 sel" style="display:none">선택</button><button id="bC" class="ca2"><i>⇳</i><span>모두 펼치기</span><u style="display:none">0</u></button></div>
-<div id="sum" class="sum"></div><div id="nxt"></div><div id="alb"></div><div id="reg"></div><div id="acc"></div><div id="v"></div>
+<div id="sum" class="sum"></div><div id="nxt"></div><div id="alb"></div><div id="v"></div>
+<div id="sec" style="display:none"><div class="ov" data-secx="1"></div><div class="sheet"><div class="hd2"></div><div class="chh"><div class="chs"><button data-sect="reg">승인 대기</button><button data-sect="acc">접근 기록</button></div><i data-secx="1" aria-label="닫기">✕</i></div><div id="secBody"><div id="reg"></div><div id="acc"></div></div></div></div>
 <script>
 const post_ = (o, ka) => fetch(URL_, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ key: KEY, dev: DEV }, o)), keepalive: !!ka }).then(r => r.json());   // V141: 변경 작업은 POST
 const URL_ = "https://script.google.com/macros/s/AKfycbx2BbwdKjUZDq78Xup1O8VgmCiqRZjzGdrsPrqoOKWjksNfGuC6UNdslBxRf1-luqtZGA/exec";   // Apps Script 배포 관리의 '웹 앱 URL'
@@ -565,12 +574,32 @@ function traceOnce() {
     .catch(() => fetch('https://api.ipify.org?format=json').then(r => r.json()).then(j => send({ ip: j.ip })).catch(() => send({})));
 }
 // 승인 안 된 접근 기록 (줄 삭제 권한 키에만 서버가 보냄). [모두 읽음]은 이 폰에만 기억
-let accList = [], accOpen = false;
+let accList = [];
+// V218: 제목줄 방패 아이콘과 팝업
+let secOpen = false, secTab = 'reg';
+function drawSec() {
+  const b = $('secB'), nW = regList.length, seen = accSeen(), nNew = accList.filter(r => r.at > seen).length;
+  b.style.display = nW || accList.length || secOpen ? '' : 'none';
+  b.className = nW ? 'wt' : nNew ? 'nw' : '';
+  b.querySelector('u').textContent = nW || '';
+  $('sec').style.display = secOpen ? '' : 'none';
+  $('reg').style.display = secTab === 'reg' ? '' : 'none';
+  $('acc').style.display = secTab === 'acc' ? '' : 'none';
+  document.querySelectorAll('[data-sect]').forEach(x => { const r = x.dataset.sect === 'reg';
+    x.className = x.dataset.sect === secTab ? 'on' : '';
+    x.textContent = r ? '승인 대기' + (nW ? ' ' + nW : '') : '접근 기록' + (nNew ? ' · 새 ' + nNew : ''); });
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('#secB')) { secOpen = true; secTab = regList.length ? 'reg' : 'acc'; $('secBody').scrollTop = 0; drawSec(); return; }
+  if (e.target.closest('[data-secx]')) { secOpen = false; drawSec(); return; }
+  const t = e.target.closest('[data-sect]'); if (t) { secTab = t.dataset.sect; $('secBody').scrollTop = 0; drawSec(); }
+});
 function accSeen() { try { return Number(localStorage.getItem('dc_accSeen')) || 0; } catch (x) { return 0; } }
 function drawAcc(list) {
   accList = list;
   const el = $('acc'); if (!el) return;
-  if (!list.length) { el.innerHTML = ''; return; }
+  drawSec();
+  if (!list.length) { el.innerHTML = '<div class="none">최근 7일 접근 기록이 없어요</div>'; return; }
   const seen = accSeen(), nNew = list.filter(r => r.at > seen).length;
   const t = x => { const d = new Date(x), n = new Date(), y = new Date(n - 86400000), hm = d.toTimeString().slice(0, 5);
     return d.toDateString() === n.toDateString() ? '오늘 ' + hm : d.toDateString() === y.toDateString() ? '어제 ' + hm : (d.getMonth() + 1) + '/' + d.getDate() + ' ' + hm; };
@@ -581,9 +610,9 @@ function drawAcc(list) {
   const what = k => ({ '웹 정보': '현황 화면 열람', '현황조회': '현황 조회', '회선목록': '회선 목록 조회 (앱 백그라운드)', '화면': '화면 열기', '미승인 보고': '상태 보고', '막힌 기종 보고': '막힌 기종 보고', '옛 키 보고': '옛 앱 보고' })[k] || k;
   const dv = d => d ? (d.length > 9 ? d.slice(0, 4) + '…' + d.slice(-3) : d) : '';
   const ua = u => { if (!u) return ''; const a = /Android ([\d.]+)/.exec(u), m = /Android [\d.]+; ([^;)]+?)(?: Build|\))/.exec(u); return (a ? 'Android ' + a[1] : '') + (m && m[1] !== 'K' ? ' · ' + m[1] : ''); };
-  let h = '<div class="acc' + (nNew ? ' nw' : '') + '"><div class="ah" data-acc="tog">' + (nNew ? '<span class="dt"></span>' : '') + '<b>승인 안 된 접근 기록</b>' +
-    (nNew ? '<span class="nb">새 ' + nNew + '</span>' : '') + '<span class="ac">최근 7일 · ' + list.length + '건 ' + (accOpen ? '▲' : '▼') + '</span></div>';
-  if (accOpen) {
+  let h = '<div class="acc' + (nNew ? ' nw' : '') + '"><div class="ah" style="cursor:default">' + (nNew ? '<span class="dt"></span>' : '') + '<b>승인 안 된 접근 기록</b>' +
+    (nNew ? '<span class="nb">새 ' + nNew + '</span>' : '') + '<span class="ac">최근 7일 · ' + list.length + '건</span></div>';
+  {
     h += list.map(r => { const g = tag(r), u = ua(r.ua), net = [r.isp, r.loc, r.ip ? 'IP ' + r.ip : ''].filter(Boolean).join(' · ');
       const l2 = [r.model || '기종 모름', r.dev ? '기기 ' + dv(r.dev) : '기기ID 없음', r.id ? '줄 이름 ' + r.id : '', r.ver ? '앱 ' + r.ver : ''].filter(Boolean).join(' · ');
       return '<div class="ai' + (r.at > seen ? ' nw' : '') + '"><div class="a1"><span class="tg ' + g[0] + '">' + E(g[1]) + '</span><b>' + E(what(r.kind)) + '</b><span class="tm">' + t(r.at) + '</span></div>' +
@@ -594,8 +623,7 @@ function drawAcc(list) {
 }
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-acc]'); if (!a) return;
-  if (a.dataset.acc === 'tog') accOpen = !accOpen;
-  else if (a.dataset.acc === 'read') { try { localStorage.setItem('dc_accSeen', String(Math.max.apply(null, accList.map(r => r.at)))); } catch (x) {} }
+  if (a.dataset.acc === 'read') { try { localStorage.setItem('dc_accSeen', String(Math.max.apply(null, accList.map(r => r.at)))); } catch (x) {} }
   drawAcc(accList);
 });
 // V213: 승인 대기 기기 — 처음 보고한 기기는 여기서 승인해야 자동 통화·현황 보기가 켜짐
@@ -612,7 +640,8 @@ function drawReg(list) {
     '<button class="ca2" data-regall="1"' + (!nSel || regRun ? ' disabled' : '') + ' style="width:auto;padding:0 14px;white-space:nowrap;font-size:14px' + (allArm ? ';background:#5b6cf0;color:#fff;font-weight:700' : '') + '">' + (allArm ? '확인 (' + nSel + '대 승인)' : '선택한 ' + nSel + '대 승인') + '</button></div>' : '';
   const armed = (act, dev) => regArm === act + '|' + dev;
   const btn = (act, dev, name) => '<button class="ca2" data-reg="' + act + '" data-dev="' + E(dev) + '"' + (armed(act, dev) ? ' style="background:#5b6cf0;color:#fff;font-weight:700"' : '') + '>' + (armed(act, dev) ? '확인' : name) + '</button>';
-  if (!list.length) { el.innerHTML = ''; return; }
+  drawSec();
+  if (!list.length) { el.innerHTML = '<div class="none">승인 대기 중인 기기가 없어요</div>'; return; }
   const t = x => { const d = new Date(x); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.toTimeString().slice(0, 5); };
   el.innerHTML = '<div class="alb al1"><b>승인 대기 기기 ' + list.length + '대 — 내 폰이 맞을 때만 승인하세요</b>' + list.map(r =>
     '<div style="display:flex;align-items:center;gap:8px;margin:6px 0">' + ck(r.dev) + '<div style="flex:1;line-height:1.5">' + '<b>' + E(r.id || '(이름 없음 · ' + String(r.dev).slice(-4) + ')') + '</b> ' + E(r.model) + ' · ' + E(r.ver) +
