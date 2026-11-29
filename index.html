@@ -142,6 +142,17 @@ table.tb{table-layout:fixed}.tb th,.tb td{padding:9px 2px;white-space:nowrap;ove
 @media (prefers-color-scheme:light){.ln.al2 *,.tb tr.al2 td{color:#b71c1c}}
 .acc{background:var(--card);border:1.5px solid var(--line);border-radius:12px;margin:0 0 8px;overflow:hidden;font-size:12.5px}.acc.nw{border-color:#8a3b3b}.acc .ah{display:flex;align-items:center;gap:8px;padding:11px 12px;cursor:pointer;min-height:44px}.acc .ah b{font-size:13.5px}.acc .ah .dt{width:8px;height:8px;border-radius:50%;background:var(--red);flex:none}.acc .ah .nb{background:var(--red);color:#fff;font-size:11px;font-weight:700;border-radius:9px;padding:1px 7px}.acc .ah .ac{margin-left:auto;color:var(--sub);font-size:12px;white-space:nowrap}.acc .ai{border-top:1px solid var(--line);padding:8px 12px;line-height:1.5}.acc .ai.nw{background:rgba(239,83,80,.10)}.acc .a1{display:flex;gap:6px;align-items:center}.acc .a1 .tm{margin-left:auto;color:var(--sub);font-size:11.5px;white-space:nowrap}.acc .tg{font-size:10.5px;border-radius:6px;padding:0 6px;font-weight:700;flex:none}.acc .tr{background:rgba(239,83,80,.25);color:#ff8a80}.acc .ta{background:rgba(255,167,38,.25);color:#ffcc80}.acc .tx{background:var(--line);color:var(--sub)}.acc .a2{color:var(--sub)}.acc .af{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:8px 12px;color:var(--sub);font-size:12px}.acc .af button{border:0;background:var(--bg);color:var(--tx);border-radius:9px;padding:0 12px;min-height:40px;font-size:13px;cursor:pointer}@media (prefers-color-scheme:light){.acc .tr{color:#c62828}.acc .ta{color:#b26a00}}
 .alb{border:2px solid;border-radius:12px;padding:9px 12px;margin:0 0 8px;font-size:12.5px}.alb b{display:block;font-size:13px;margin-bottom:3px}.alb span{display:block;line-height:1.7;cursor:pointer}.alb span::after{content:' ›';color:var(--sub)}.alb.al1{background:rgba(255,167,38,.22);border-color:#ffa726}.alb.al2{background:rgba(229,57,53,.22);border-color:#e53935}.alb.al2 *{color:#ffb4ae}@media (prefers-color-scheme:light){.alb.al2 *{color:#b71c1c}}.gp{scroll-margin-top:90px}
+/* 2026-11-29 다크 모드 A안(차분한 먹색): 바탕·카드·제목줄은 무채색, 색은 상태에만. 밝은 모드는 영향 없음 */
+@media (prefers-color-scheme:dark){
+:root{--bg:#111214;--card:#1b1d21;--line:#2b2e34;--sub:#9298a3}
+.gh{background:#24272d;color:var(--tx)}.gh .cv{color:var(--sub)}
+.ib i{border-color:var(--sub);color:#c9ced6}.ib.on i{background:#c9ced6;color:#111214}
+.nxt{border-color:var(--line)}.nxc.on{border-color:#4a4f59}
+.alb.al1{background:var(--card);border:1px solid #8a6a30}.alb.al1 b{color:#ffb74d}
+.alb.al2{background:var(--card);border:1px solid #a34444}
+.ln.al1,.tb tr.al1{background:transparent}.ln.al1.open{background:var(--bg)}.tb tr.al1 td:first-child{box-shadow:inset 3px 0 var(--amb)}
+.ln.al2,.ln.al2.open,.tb tr.al2{background:rgba(229,57,53,.10)}
+}
 </style></head><body>
 <div class="top"><b>통화체크 현황</b><small id="upd">불러오는 중…</small></div>
 <div class="bar2"><div class="seg"><button id="bL" class="on">카드·목록</button><button id="bT">표로 보기</button></div><button id="bS" class="ca2 sel" style="display:none">선택</button><button id="bC" class="ca2"><i>⇳</i><span>모두 펼치기</span><u style="display:none">0</u></button></div>
