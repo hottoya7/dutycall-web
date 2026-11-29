@@ -32,7 +32,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}th{color:var(--sub);fon
 @media (prefers-color-scheme:light){.gh{background:rgba(59,91,219,.1);color:#3b5bdb}}
 .ln{border-left:4px solid var(--c)}.ln+.ln{border-top:1px solid var(--line)}
 .lh{display:grid;grid-template-columns:fit-content(21%) minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 12px;cursor:pointer}
-.sm{display:inline-block;font-size:9px;font-weight:700;color:#fff;border-radius:5px;padding:0 5px;margin-top:2px;line-height:1.5;text-transform:none}.sm1{background:#3B5BDB}.sm2{background:#0CA678}.tw{color:#9fb0ff;text-decoration:underline;cursor:pointer}
+.sm{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:50%;font-size:11px;font-weight:700;color:#fff;margin-top:2px;line-height:1}.tb .sm{margin:0 0 0 3px;vertical-align:1px;width:15px;height:15px;font-size:10px}.sm1{background:#3B5BDB}.sm2{background:#0CA678}.tw{color:#9fb0ff;text-decoration:underline;cursor:pointer}
 .lh b{font-size:14px;text-transform:uppercase;min-width:42px;overflow-wrap:anywhere}.ln .n{font-size:12px;line-height:1.3}.ln .n small{display:block;color:var(--c);font-size:11px}
 .ln .bar{height:6px;margin:5px 0 0;background:var(--line);border-radius:3px;overflow:hidden}   /* V153: 회색 바탕 = 100% 위치 */.ln .det{margin:0 12px;padding:0 0 10px}.ln.open .det{display:block}
 .dl{margin-top:8px;border:1px solid var(--red);background:none;color:var(--red);border-radius:8px;padding:7px 12px;font-size:12px}.dl.on{background:var(--red);color:#fff}
@@ -401,7 +401,7 @@ function planHtml(r) {   // V115: 최근 통화 5건 — 눌러야 펼침(접힌
 function line(r) {
   const o = open.has(r.key) && !sel ? ' open' : '';
   const ck = sel ? `<span class="ck${sel.has(r.key) ? ' on' : ''}${canSel(r) ? '' : ' no'}"></span>` : '';   // V119: 선택 모드 체크칸
-  return `<div class="ln ${cls[r.level]}${o}${alRow(r)}" data-id="${E(r.key)}"><div class="lh${sel ? ' s' : ''}">${ck}<b><span class="nmt">${E(r.label)}</span>${r.twin ? `<span class="sm sm${r.sim}">SIM${r.sim}</span>` : ''}</b>
+  return `<div class="ln ${cls[r.level]}${o}${alRow(r)}" data-id="${E(r.key)}"><div class="lh${sel ? ' s' : ''}">${ck}<b><span class="nmt">${E(r.label)}</span>${r.twin ? `<span class="sm sm${r.sim}" aria-label="SIM${r.sim}">${r.sim}</span>` : ''}</b>
    <div class="n">${lineBody(r)}${goalBar(r)}</div><div class="t">${hm(r.ts)}<small class="ns"> · ${nsTxt(r)}</small><span class="t2">${battHtml(r)}${drainHtml(r)}</span>${nextHtml(r)}</div></div>
    <div class="det"><div class="g"><span>요금제 <b>${E(r.plan || '-')}</b></span><span>앱 <b>${E(r.ver)}</b></span>
    <span>발신/수신(이번 달) <b>${r.out} / ${r.inn}</b></span><span>자동 통화 <b>${r.auto ? '켜짐' : '꺼짐'}</b></span>
@@ -499,7 +499,7 @@ function renderMain() {
   $('nxt').innerHTML = nextTopHtml(R);
   $('alb').innerHTML = albHtml(R);
   if (mode === 'table') {   // V127: 요금제 줄임(월은 위에 한 번) · 상태 열 → 다음 통화 · 이상 줄만 색 · 가운데 정렬 · 줄을 누르면 카드로
-    // 요금제 칸은 줄마다 번호만 ('요금제2(표준 요금제) · 11월' → 2). 가장 많은 월은 위에 한 번, 다른 월·혼합월만 번호 아래 작게. 듀얼 SIM 의 '· SIM1' 꼬리는 무시(이름 칸에 있음). 형식이 다른 이름은 그대로
+    // 요금제 칸은 줄마다 번호만 ('요금제2(표준 요금제) · 11월' → 2). 가장 많은 월은 위에 한 번, 다른 월·혼합월만 번호 아래 작게. 듀얼 SIM 의 '· SIM1' 꼬리는 무시(이름 칸에 동그라미 숫자). 형식이 다른 이름은 그대로
     const pm = r => String(r.plan || '').match(/^요금제\s*(\d+)\s*(?:\(([^)]*)\))?\s*(?:·\s*(?!SIM)(\S+))?\s*(?:·\s*SIM\d)?$/), mc = {};
     R.forEach(r => { const m = (pm(r) || [])[3]; if (m) mc[m] = (mc[m] || 0) + 1; });
     const bm = Object.keys(mc).sort((a, b) => mc[b] - mc[a])[0] || '';
@@ -507,7 +507,7 @@ function renderMain() {
     const nx0 = upList(R)[0];
     $('v').innerHTML = `<div class="tm"><span>${bm ? '요금제 · ' + E(bm) + ' 기준' : ''}</span><span>이상 줄만 색 표시 · 누르면 카드로</span></div><table class="tb"><colgroup><col style="width:32%"><col style="width:12%"><col style="width:15%"><col style="width:15%"><col style="width:13%"><col style="width:13%"></colgroup><tr><th>번호</th><th>요금제</th><th>횟수</th><th>시간</th><th class="nx1">다음</th><th>동기화</th></tr>` +
       R.map(r => { const bad = r.level < 2;
-        return `<tr class="${cls[r.level]}${alRow(r)}" data-id="${E(r.key)}"><td${bad ? ' class="f"' : ''}>${E(r.full)}${bad ? `<small>${E(r.tag)}</small>` : ''}</td><td>${pc(r)}</td><td${okCnt(r) ? ' class="ok"' : ''}>${r.cnt}/${r.needCnt}</td><td${okMin(r) ? ' class="ok"' : ''}>${r.min}/${r.needMin}</td><td${r === nx0 ? ' class="nx1"' : ''}>${hasNx(r) ? (dayK(r.nextAt) === '오늘' ? hmK(r.nextAt) : mdK(r.nextAt)) : '-'}</td><td>${hm(r.ts)}</td></tr>`; }).join('') + '</table>';
+        return `<tr class="${cls[r.level]}${alRow(r)}" data-id="${E(r.key)}"><td${bad ? ' class="f"' : ''}>${r.twin ? E(r.full.replace(/ · SIM\d+$/, '')) + `<span class="sm sm${r.sim}" aria-label="SIM${r.sim}">${r.sim}</span>` : E(r.full)}${bad ? `<small>${E(r.tag)}</small>` : ''}</td><td>${pc(r)}</td><td${okCnt(r) ? ' class="ok"' : ''}>${r.cnt}/${r.needCnt}</td><td${okMin(r) ? ' class="ok"' : ''}>${r.min}/${r.needMin}</td><td${r === nx0 ? ' class="nx1"' : ''}>${hasNx(r) ? (dayK(r.nextAt) === '오늘' ? hmK(r.nextAt) : mdK(r.nextAt)) : '-'}</td><td>${hm(r.ts)}</td></tr>`; }).join('') + '</table>';
     return;
   }
   const gs = groups(R);
