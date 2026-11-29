@@ -499,11 +499,11 @@ function renderMain() {
   $('nxt').innerHTML = nextTopHtml(R);
   $('alb').innerHTML = albHtml(R);
   if (mode === 'table') {   // V127: 요금제 줄임(월은 위에 한 번) · 상태 열 → 다음 통화 · 이상 줄만 색 · 가운데 정렬 · 줄을 누르면 카드로
-    // 요금제 칸은 줄마다 번호만 ('요금제2(표준 요금제) · 11월' → 2). 가장 많은 월은 위에 한 번, 다른 월·혼합월만 번호 아래 작게. 형식이 다른 이름은 그대로
+    // 요금제 칸은 줄마다 번호만 ('요금제2(표준 요금제) · 11월' → 2). 가장 많은 월은 위에 한 번, 다른 월만 번호 아래 작게(요금제2 는 혼합월도 '2'). 형식이 다른 이름은 그대로
     const pm = r => String(r.plan || '').match(/^요금제\s*(\d+)\s*(?:\(([^)]*)\))?\s*(?:·\s*(\S+))?$/), mc = {};
     R.forEach(r => { const m = (pm(r) || [])[3]; if (m) mc[m] = (mc[m] || 0) + 1; });
     const bm = Object.keys(mc).sort((a, b) => mc[b] - mc[a])[0] || '';
-    const pc = r => { const m = pm(r); if (!m) return E(r.plan || '-'); const s = [m[3] && m[3] !== bm ? m[3] : '', /혼합월/.test(m[2] || '') ? '혼합' : ''].filter(Boolean).join(' '); return m[1] + (s ? `<small>${E(s)}</small>` : ''); };
+    const pc = r => { const m = pm(r); if (!m) return E(r.plan || '-'); const s = m[3] && m[3] !== bm ? m[3] : ''; return m[1] + (s ? `<small>${E(s)}</small>` : ''); };
     const nx0 = upList(R)[0];
     $('v').innerHTML = `<div class="tm"><span>${bm ? '요금제 · ' + E(bm) + ' 기준' : ''}</span><span>이상 줄만 색 표시 · 누르면 카드로</span></div><table class="tb"><colgroup><col style="width:32%"><col style="width:12%"><col style="width:15%"><col style="width:15%"><col style="width:13%"><col style="width:13%"></colgroup><tr><th>번호</th><th>요금제</th><th>횟수</th><th>시간</th><th class="nx1">다음</th><th>동기화</th></tr>` +
       R.map(r => { const bad = r.level < 2;
