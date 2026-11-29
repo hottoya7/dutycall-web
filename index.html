@@ -163,6 +163,7 @@ table.tb{table-layout:fixed}.tb th,.tb td{padding:9px 2px;white-space:nowrap;ove
 #sec .none{color:var(--sub);text-align:center;padding:28px 0;font-size:13px}
 /* V220: 그룹 제목줄 선택칸이 .gh span 의 회색·작은 글씨를 물려받아 ✓ 가 흐리던 것 */
 .gh span.ck{color:#fff;font-size:15px;font-weight:700}
+body.selmode .ut{bottom:calc(128px + env(safe-area-inset-bottom))}   /* V220: 되돌리기 알림이 선택 막대를 가리지 않게 */
 </style></head><body>
 <div class="top"><b>통화체크 현황</b><small id="upd">불러오는 중…</small><button id="secB" aria-label="기기 승인·접근 기록" style="display:none"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z"/><path d="M12 8.5v4.2M12 15.8v.1"/></svg><u></u></button></div>
 <div class="bar2"><div class="seg"><button id="bL" class="on">카드·목록</button><button id="bT">표로 보기</button></div><button id="bS" class="ca2 sel" style="display:none">선택</button><button id="bC" class="ca2"><i>⇳</i><span>모두 펼치기</span><u style="display:none">0</u></button></div>
@@ -819,26 +820,42 @@ function selBar() {
   if (!el) { el = document.createElement('div'); el.id = 'sbar'; el.className = 'sbar'; document.body.appendChild(el); }
   const n = phoneRows().length, pd = pendSel(), nu = updRows().length;
   document.body.style.paddingBottom = '150px';
-  const ub = `<button class="b0" data-sb="upd"${nu && !updBusy ? '' : ' disabled'}>${updBusy ? '보내는 중…' : updArm ? nu + '대 업데이트할까요?' : '⬆ 앱 업데이트' + (nu < n ? ' ' + nu + '대' : '')}</button>`;   // V216: 두 번 눌러 확인(앱 WebView 는 confirm 이 안 뜸)
+  const ub = `<button class="b0" data-sb="upd"${nu && !updBusy ? '' : ' disabled'}>${updPend ? '보낼 예정…' : updBusy ? '보내는 중…' : '⬆ 앱 업데이트' + (nu < n ? ' ' + nu + '대' : '')}</button>`;   // V220: 한 번 누르면 5초 뒤 전송(그 안에 되돌리기)
   el.innerHTML = (pd.length
     ? `<b>${n}대 선택<span class="tg">대기 명령 ${pd.length}</span></b><button class="b0" data-sb="x">선택 해제</button><div class="l2"><button class="bw" data-sb="cxall">대기 명령 ${pd.length}개 취소</button>${ub}<button class="b1" data-sb="go"${n ? '' : ' disabled'}>▶ 지금 통화 시작</button></div>`
     : `<b>${n}대 선택</b><button class="b0" data-sb="x">선택 해제</button><div class="l2">${ub}<button class="b1" data-sb="go"${n ? '' : ' disabled'}>▶ 지금 통화 시작</button></div>`)
     + (updMsg ? `<div class="l2" style="font-size:12px;color:var(--sub)">${E(updMsg)}</div>` : '');
 }
 // V216: 고른 폰에 '지금 업데이트' 명령 (앱 V216 이상만 — 옛 앱은 명령을 오해할 수 있어 서버도 거름)
-let updArm = false, updBusy = false, updMsg = '', updT = 0;
+let updBusy = false, updMsg = '', updPend = null;   // updPend = 5초 기다리는 업데이트 명령 {rows, t, i, el}
 function updRows() { return phoneRows().filter(r => r.verNum >= 216); }
 function updClick() {
-  if (!updArm) { updArm = true; updMsg = ''; selBar(); clearTimeout(updT); updT = setTimeout(() => { updArm = false; selBar(); }, 4000); return; }
-  clearTimeout(updT); updArm = false; updBusy = true; selBar();
-  post_({ act: 'new', p: { rows: JSON.stringify(updRows().map(r => r.key)), kind: 'upd' } }).then(x => {
+  if (updBusy) return;
+  const rows = updRows().map(r => r.key); if (!rows.length) return;
+  let box = $('ut'); if (!box) { box = document.createElement('div'); box.id = 'ut'; box.className = 'ut'; document.body.appendChild(box); }
+  const el = document.createElement('div'); el.className = 'ui';
+  el.innerHTML = `<span>${rows.length}대 업데이트 보냄 예정</span><button data-upun="1">되돌리기 (5)</button>`;
+  box.appendChild(el);
+  let left = 5;
+  updBusy = true; updMsg = '';
+  updPend = { rows: rows, sig: phoneRows().map(r => r.key).sort().join(), el: el, t: setTimeout(() => updSend(false), 5000), i: setInterval(() => { if (--left > 0) el.querySelector('button').textContent = '되돌리기 (' + left + ')'; }, 1000) };
+  selBar();
+}
+function updDone() { const p = updPend; if (!p) return null; clearTimeout(p.t); clearInterval(p.i); p.el.remove(); updPend = null; return p; }
+function updUndo() { if (!updDone()) return; updBusy = false; selBar(); }
+function updSend(leaving) {
+  const p = updDone(); if (!p) return;
+  selBar();
+  const fail = m => { updBusy = false; updMsg = '보내지 못했어요: ' + m; if (sel) selBar(); else $('upd').textContent = '업데이트 ' + updMsg; };
+  post_({ act: 'new', p: { rows: JSON.stringify(p.rows), kind: 'upd' } }, leaving).then(x => {
+    if (!x.ok) return fail(x.error || '');
     updBusy = false;
-    if (!x.ok) { updMsg = '보내지 못했어요: ' + (x.error || ''); selBar(); return; }
-    updMsg = ''; setSel(false); load();
-  }).catch(er => { updBusy = false; updMsg = '보내지 못했어요: ' + er; selBar(); });
+    if (sel && phoneRows().map(r => r.key).sort().join() === p.sig) setSel(false); else if (sel) selBar();
+    load();
+  }).catch(er => fail(er));
 }
 function setSel(on) {
-  if (!on) { updArm = false; updMsg = ''; }
+  if (!on) updMsg = '';
   sel = on ? (sel || new Set()) : null;
   const b = $('bS'); if (b) { b.textContent = sel ? '완료' : '선택'; b.classList.toggle('on', !!sel); }
   if (!sel) cs = null;
@@ -907,6 +924,7 @@ document.addEventListener('click', e => {   // 선택 모드·창 (기존 클릭
   if (lpFired) { lpFired = false; e.stopImmediatePropagation(); return; }
   const twl = t.closest('[data-tw]'); if (twl) { e.stopImmediatePropagation(); goLine(twl.dataset.tw); return; }   // V139
   if (t.closest('#bS')) { setSel(!sel); e.stopImmediatePropagation(); return; }
+  if (t.closest('[data-upun]')) { e.stopImmediatePropagation(); updUndo(); return; }   // V220: 업데이트 되돌리기
   const cx = t.closest('.cx');
   const un = t.closest('[data-un]');
   if (un) { e.stopImmediatePropagation(); const p = pc.get(un.dataset.un); if (p) { clearTimeout(p.t); p.el.remove(); (p.ids || [un.dataset.un]).forEach(i => pc.delete(i)); render(); selBar(); } return; }
@@ -965,7 +983,7 @@ function cxQueue(id) {   // V120: 취소 명령은 5초 뒤에 보냄 — 그 �
   pc.set(id, { t, el });
   render();
 }
-window.addEventListener('pagehide', () => { pc.forEach((p, id) => { clearTimeout(p.t); cxSend(id); }); pc.clear(); });   // 5초 안에 페이지를 닫아도 취소는 보냄
+window.addEventListener('pagehide', () => { updSend(true); pc.forEach((p, id) => { clearTimeout(p.t); cxSend(id); }); pc.clear(); });   // 5초 안에 페이지를 닫아도 취소는 보냄
 let stT = null, stI = null;   // 스테퍼 길게 누르기 반복
 function stopSt() { clearTimeout(stT); clearInterval(stI); stT = stI = null; }
 document.addEventListener('pointerdown', e => {
