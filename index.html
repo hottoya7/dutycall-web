@@ -88,7 +88,8 @@ table{width:100%;border-collapse:collapse;font-size:12px}th{color:var(--sub);fon
 .dl{min-height:40px}
 /* V119: 선택 모드 · 통화 시작 창 · 관리 정보 */
 .fab{position:fixed;right:max(14px,calc(50% - 266px));bottom:calc(14px + env(safe-area-inset-bottom));z-index:6;box-sizing:border-box;width:calc((min(100vw,560px) - 44px) * .3);height:48px;padding:0;white-space:nowrap;border:0;border-radius:24px;background:#5b6cf0;color:#fff;font-size:14px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.55);cursor:pointer;-webkit-tap-highlight-color:transparent}body.hasfab{padding-bottom:80px}body.hasfab .ut{bottom:calc(72px + env(safe-area-inset-bottom))}#sh .ov,#sh .sheet{z-index:7}
-.lh.s{grid-template-columns:30px fit-content(21%) minmax(0,1fr) auto}.lh b .nmt{display:block;line-height:1.2}.ln .n .il{display:block;white-space:nowrap;overflow:hidden}.ln .n .l1{font-size:12px}   /* V144: 이름 칸을 좁게 고정(긴 이름은 작은 글자) → 정보 칸이 항상 같은 폭 */
+.lh.s{grid-template-columns:30px fit-content(21%) minmax(0,1fr) auto}.lh b .nmt{display:block;line-height:1.2}
+.lh b .pnm{display:block;margin-top:2px;font-size:11px;font-weight:500;line-height:1.2;color:var(--sub,#8a8f98);text-transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ln .n .il{display:block;white-space:nowrap;overflow:hidden}.ln .n .l1{font-size:12px}   /* V144: 이름 칸을 좁게 고정(긴 이름은 작은 글자) → 정보 칸이 항상 같은 폭 */
 .ck{width:24px;height:24px;border-radius:7px;border:2px solid var(--sub);display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:15px;font-weight:700}
 .ck.on{background:#5b6cf0;border-color:#5b6cf0}.ck.on::after{content:'✓'}.ck.no{opacity:.3}
 .ga{border:0;background:rgba(124,140,248,.16);color:inherit;font-size:14px;font-weight:700;padding:0 12px 0 6px;min-height:44px;margin-left:6px;border-radius:12px;display:inline-flex;align-items:center;gap:7px;cursor:pointer}
@@ -399,10 +400,12 @@ function planHtml(r) {   // V115: 최근 통화 5건 — 눌러야 펼침(접힌
   const pv = c0 ? `${dayK(c0.t)} ${hmK(c0.t)} ${c0.k === 'O' ? '발신' : '수신'} ${c0.s <= 0 ? (c0.k === 'M' ? '부재중' : '연결 안 됨') : durK(c0.s)}` : '기록 없음';
   return `<div class="sec rcT" data-rc="${E(r.key)}"><b>최근 통화 ${r.recent.length}건</b><span>${op ? '▾' : `<span class="pv">${pv}</span> ▸`}</span></div>` + (op ? `<div class="rc">${rc}</div>` : '');
 }
+// 이름 아래 현재 요금제: '요금제2(표준 요금제) · 11월' → 요금제2. 직접 지은 이름은 ' · ' 앞부분만, 목표가 없으면 표시 안 함
+const planNm = r => { const s = String(r.plan || ''), m = s.match(/^요금제\s*(\d+)/); const t = m ? '요금제' + m[1] : s.split(' · ')[0]; return t ? `<small class="pnm">${E(t)}</small>` : ''; };
 function line(r) {
   const o = open.has(r.key) && !sel ? ' open' : '';
   const ck = sel ? `<span class="ck${sel.has(r.key) ? ' on' : ''}${canSel(r) ? '' : ' no'}"></span>` : '';   // V119: 선택 모드 체크칸
-  return `<div class="ln ${cls[r.level]}${o}${alRow(r)}" data-id="${E(r.key)}"><div class="lh${sel ? ' s' : ''}">${ck}<b><span class="nmt">${E(r.label)}</span>${r.twin ? `<span class="sm sm${r.sim}">SIM${r.sim}</span>` : ''}</b>
+  return `<div class="ln ${cls[r.level]}${o}${alRow(r)}" data-id="${E(r.key)}"><div class="lh${sel ? ' s' : ''}">${ck}<b><span class="nmt">${E(r.label)}</span>${r.twin ? `<span class="sm sm${r.sim}">SIM${r.sim}</span>` : ''}${planNm(r)}</b>
    <div class="n">${lineBody(r)}${goalBar(r)}</div><div class="t">${hm(r.ts)}<small class="ns"> · ${nsTxt(r)}</small><span class="t2">${battHtml(r)}${drainHtml(r)}</span>${nextHtml(r)}</div></div>
    <div class="det"><div class="g"><span>요금제 <b>${E(r.plan || '-')}</b></span><span>앱 <b>${E(r.ver)}</b></span>
    <span>발신/수신(이번 달) <b>${r.out} / ${r.inn}</b></span><span>자동 통화 <b>${r.auto ? '켜짐' : '꺼짐'}</b></span>
