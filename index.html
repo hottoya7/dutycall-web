@@ -329,7 +329,7 @@ const histOut = R => {   // V134: 서버 '발신기록' + 폰이 지금 보낸 �
   return [...m.values()];
 };
 const DN = t => Math.floor(D9(t) / 86400000), WD = ['일', '월', '화', '수', '목', '금', '토'];
-let calY = 0, calM = 0, calSel = 0;   // V134: 달력 탭 — 보는 달(한국 기준)과 고른 날짜(일 번호)
+let calY = 0, calM = 0, calSel = 0;   // V134: 달력 탭 — 보는 달(한국 기준)과 고른 날짜(일 번호, 0 = 처음(오늘), -1 = 접음)
 function calHtml(R, now) {
   const tn = DN(now);
   if (!calY) { const d = D9(now); calY = d.getUTCFullYear(); calM = d.getUTCMonth(); }
@@ -345,7 +345,7 @@ function calHtml(R, now) {
     const k = f0 + d - 1, o = od[k], u = un(k), wk = (dow + d - 1) % 7;
     g += `<div class="cd${wk === 0 ? ' su' : ''}${k === tn ? ' td' : ''}${k === calSel ? ' sl' : ''}" data-cd="${k}"><b>${d}</b>${o && o.ok ? `<span class="p go">${o.ok}</span>` : ''}${o && o.no ? `<span class="fl">✗${o.no}</span>` : ''}${u && k >= tn ? `<span class="p pu">${u}</span>` : ''}</div>`;
   }
-  const sd = new Date(calSel * 86400000), so = od[calSel], su = ud[calSel] || [], byK = k => R.find(x => x.key === k);
+  const sd = new Date(Math.max(calSel, 0) * 86400000), so = od[calSel], su = ud[calSel] || [], byK = k => R.find(x => x.key === k);
   const nmOf = k => { const r = byK(k); return r ? { l: r.label, g: r.group, key: r.key } : { l: String(k).split('|')[0], g: '', key: '' }; };
   const rowO = x => { const n = nmOf(x.key); return `<div class="o${x.s <= 0 ? ' bad' : ''}" data-go="${E(n.key)}"><span class="w">${hmK(x.t)}</span><span><b>${E(n.l)}</b><small>${E(n.g)}</small></span><span class="r${x.s <= 0 ? ' x' : ''}">↗ 발신 ${x.s > 0 ? durK(x.s) : '연결 안 됨'}</span></div>`; };
   const rowU = u => u.ex ? `<div data-go="${E(u.r.key)}"><span class="w f">${hmK(u.t)}</span><span><b>${E(u.r.label)}</b><small>${E(u.r.group)}</small></span><span class="r">${untilK(u.t - now)}</span></div>` : `<div data-go="${E(u.r.key)}"><span class="w nu">시각 미정</span><span><b>${E(u.r.label)}</b><small>${E(u.r.group)}</small></span><span class="r"><span class="cp"><b>${u.n}회</b></span></span></div>`;
@@ -361,7 +361,7 @@ function calHtml(R, now) {
   const byL = new Map(R.map(r => [r.key, []])); inM.forEach(x => { if (!byL.has(x.key)) byL.set(x.key, []); byL.get(x.key).push(x); });
   const tr = [...byL].map(([k, L]) => { const n = nmOf(k), ok = L.filter(x => x.s > 0).length; return `<tr${n.key ? ` data-go="${E(n.key)}"` : ''}><td><b>${E(n.l)}</b><small>${E(n.g)}</small></td><td>${ok || '-'}</td><td>${L.length - ok || '-'}</td><td>${ok ? mins(L) + '분' : '-'}</td></tr>`; }).join('');
   const tbl = inM.length || mUp ? `<div class="cd2" style="padding-top:14px">${calM + 1}월 회선별<span>발신 기준</span></div><table class="mt2"><tr><th>회선</th><th>연결</th><th>안 됨</th><th>시간</th></tr>${tr}</table>` : '';
-  return `<div class="cn"><i data-cm="-1">‹</i>${calY}년 ${calM + 1}월<i data-cm="1">›</i></div>${sum}<div class="cg">${g}</div><div class="cd2" style="padding-top:14px">${sd.getUTCMonth() + 1}/${sd.getUTCDate()} (${WD[sd.getUTCDay()]})</div>${dtl}${tbl}<div class="cm" style="padding-top:10px"><span>초록 = 발신 횟수 · 파랑 = 예정 · 빨강 ✗ = 연결 안 됨</span></div>`;
+  return `<div class="cn"><i data-cm="-1">‹</i>${calY}년 ${calM + 1}월<i data-cm="1">›</i></div>${sum}<div class="cg">${g}</div>${calSel < 0 ? '' : `<div class="cd2" style="padding-top:14px">${sd.getUTCMonth() + 1}/${sd.getUTCDate()} (${WD[sd.getUTCDay()]})</div>${dtl}`}${tbl}<div class="cm" style="padding-top:10px"><span>초록 = 발신 횟수 · 파랑 = 예정 · 빨강 ✗ = 연결 안 됨</span></div>`;
 }
 function drawCh() {   // V127: 통화 예정·최근 통화 목록 창(바깥·✕ 누르면 닫힘, 줄을 누르면 그 회선 카드로)
   let el = $('ch');
@@ -736,7 +736,7 @@ document.addEventListener('click', e => {
   if (hc) {
     if (e.target.closest('.ov, [data-chx]')) { chOpen = false; drawCh(); return; }
     const ct = e.target.closest('[data-ct]'); if (ct) { chTab = ct.dataset.ct; render(); return; }
-    const cd = e.target.closest('[data-cd]'); if (cd) { calSel = +cd.dataset.cd; render(); return; }   // V134: 달력 날짜 선택
+    const cd = e.target.closest('[data-cd]'); if (cd) { calSel = calSel === +cd.dataset.cd ? -1 : +cd.dataset.cd; render(); return; }   // V134: 달력 날짜 선택 (같은 날짜를 다시 누르면 접음)
     const cm = e.target.closest('[data-cm]'); if (cm) { calM += +cm.dataset.cm; if (calM < 0) { calM = 11; calY--; } else if (calM > 11) { calM = 0; calY++; } render(); return; }
     const go = e.target.closest('[data-go]'); if (go) goLine(go.dataset.go);
     return;
