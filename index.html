@@ -763,10 +763,18 @@ const cntS = (a, b) => a === b ? a + '회' : a + '~' + b + '회';
 const fastS = r => r.fast === 1 ? '빨리 받기 · 최대 5분' : r.fast === 0 ? '기본 · 최대 30분' : '앱 V119 필요';
 let cs = null;   // 통화 시작 창 상태
 const csDef = () => { let o = {}; try { o = JSON.parse(localStorage.getItem('dc_cs') || '{}'); } catch (x) {} return Object.assign({ res: false, after: 10, min: 60, a: 4, b: 4, range: false, sim: 0 }, o); };
+const UPD_WAIT = 1800000;   // 업데이트 '시작' 뒤 완료 보고를 기다리는 시간(30분)
+function updSt(r, c) {   // 제목줄과 상세가 같게: 새 버전이 됐으면 '끝', 30분 넘게 끝 보고가 없으면 '미확인'
+  if (c.kind !== '업데이트' || c.st !== '시작') return c;
+  const m = String(c.msg || '').match(/V(\d+)\s*→\s*V(\d+)/);
+  if (m && r && r.verNum >= +m[2] && +m[2] > +m[1]) return Object.assign({}, c, { st: '끝', msg: m[0] + ' 설치됨' });
+  if (Date.now() - (c.upd || c.made) < UPD_WAIT) return c;
+  return Object.assign({}, c, { st: '미확인', msg: (m ? m[0] + ' ' : '') + '설치 완료 보고가 없어요 · 폰에서 앱을 확인해 주세요' });
+}
 function cmdOf(k) {   // 이 줄의 가장 최근 원격 명령 (V139: 같은 폰의 SIM 줄은 명령 1개를 같이 보여 줌)
   if (!data || !data.cmds) return null;
   const r = data.rows.find(x => x.key === k), ks = r && r.twin ? data.all.filter(x => x.pk === r.pk).map(x => x.key) : [k];
-  const L = data.cmds.filter(c => ks.indexOf(c.target) >= 0).sort((a, b) => b.made - a.made);
+  const L = data.cmds.filter(c => ks.indexOf(c.target) >= 0).sort((a, b) => b.made - a.made).map(c => updSt(r, c));
   // 진행 중인 원격 명령이 있으면 그 뒤에 온 새벽 실패 알림보다 먼저 보여 줌(취소 버튼이 가려지지 않게)
   return L.find(c => c.by !== '새벽' && ['대기', '전달', '시작', '예약'].indexOf(c.st) >= 0) || L[0] || null;
 }
@@ -778,7 +786,7 @@ function phoneRows() { return data.rows.filter(r => sel.has(r.key) && (!r.twin |
 function tog(r, on) { data.rows.filter(x => x.pk === r.pk).forEach(x => on ? sel.add(x.key) : sel.delete(x.key)); }   // V139: 같은 폰의 SIM 줄은 함께 선택·해제
 function cmdLine(c) {
   if (c.kind === '업데이트') {   // V216: 앱 업데이트 명령
-    const su = { '대기': '📨 업데이트 대기', '전달': '📨 업데이트 전달됨', '시작': '⬆ 업데이트 중', '끝': '✓ 업데이트', '거절': '✗ 업데이트 안 됨', '만료': '✗ 업데이트 만료', '취소': '업데이트 취소됨' }[c.st] || c.st;
+    const su = { '대기': '📨 업데이트 대기', '전달': '📨 업데이트 전달됨', '시작': '⬆ 업데이트 중', '끝': '✓ 업데이트', '거절': '✗ 업데이트 안 됨', '만료': '✗ 업데이트 만료', '미확인': '⚠ 업데이트 확인 안 됨', '취소': '업데이트 취소됨' }[c.st] || c.st;
     return (c.by === '새벽' ? '✗ 새벽 업데이트 안 됨' : su) + (c.msg ? ' · ' + c.msg : '');
   }
   const what = (c.kind === '예약' ? hmK(c.at) + ' 예약 ' : '바로 ') + c.min + '분 ' + cntS(c.a, c.b);
@@ -800,11 +808,11 @@ function tagSmall(r) {   // 줄 2번째 줄(상태) 한 칸: 진행 중인 원�
   const c = cmdOf(r.key), now = Date.now();
   if (c && (c.st === '대기' || c.st === '전달') && !pc.has(c.id)) return `<small class="blue">${E(cmdLine(c))}${c.st === '대기' && data.canDel ? `<button class="cx" data-cx="${E(c.id)}">취소</button>` : ''}</small>`;
   if (sel && c && pc.has(c.id)) return `<small class="amb">취소됨 · 5초 뒤 전송</small>`;
-  // 앱 업데이트 설치 중에는 '업데이트 필요' 대신 진행 문구. 30분 넘게 끝 보고가 없으면 다시 서버 상태로
-  if (c && c.kind === '업데이트' && c.st === '시작' && now - (c.upd || c.made) < 1800000) return `<small class="blue">${E(cmdLine(c))}</small>`;
+  // 앱 업데이트 설치 중에는 '업데이트 필요' 대신 진행 문구 (30분이 지나면 cmdOf 가 '미확인'으로 바꿈)
+  if (c && c.kind === '업데이트' && c.st === '시작') return `<small class="blue">${E(cmdLine(c))}</small>`;
   if (sel) return `<small class="${canSel(r) ? 'blue' : ''}" style="${canSel(r) ? '' : 'color:var(--sub)'}">${fastS(r)}</small>`;   // V133: 선택 모드에서도 대기 중인 명령(취소 버튼)은 그대로 보임
-  // 업데이트 실패·만료: 아직 옛 버전인 줄은 '업데이트 필요' 대신 사유를 보여 줌 ('확인 필요' 빨강 줄은 원래 사유 유지)
-  if (c && c.kind === '업데이트' && (c.st === '거절' || c.st === '만료') && r.level > 0 && r.verNum < data.rows.reduce((m, x) => Math.max(m, x.verNum || 0), 0)) return `<small class="amb">${E(cmdLine(c))}</small>`;
+  // 업데이트 실패·만료·미확인: 아직 옛 버전인 줄은 '업데이트 필요' 대신 사유를 보여 줌 ('확인 필요' 빨강 줄은 원래 사유 유지)
+  if (c && c.kind === '업데이트' && (c.st === '거절' || c.st === '만료' || c.st === '미확인') && r.level > 0 && r.verNum < data.rows.reduce((m, x) => Math.max(m, x.verNum || 0), 0)) return `<small class="amb">${E(cmdLine(c))}</small>`;
   if (c && r.level === 2 && (c.st === '거절' || c.st === '만료') && now - (c.upd || c.made) < 1800000) return `<small class="amb">${E(cmdLine(c))}</small>`;
   return null;
 }
