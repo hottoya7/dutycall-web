@@ -171,7 +171,8 @@ body.selmode .ut{bottom:calc(146px + env(safe-area-inset-bottom))}   /* V220: �
 <div id="sec" style="display:none"><div class="ov" data-secx="1"></div><div class="sheet"><div class="hd2"></div><div class="chh"><div class="chs"><button data-sect="reg">승인 대기</button><button data-sect="acc">접근 기록</button></div><i data-secx="1" aria-label="닫기">✕</i></div><div id="secBody"><div id="reg"></div><div id="acc"></div></div></div></div>
 <script>
 const post_ = (o, ka) => fetch(URL_, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ key: KEY, dev: DEV }, o)), keepalive: !!ka }).then(r => r.json());   // V141: 변경 작업은 POST
-const URL_ = "https://script.google.com/macros/s/AKfycbx2BbwdKjUZDq78Xup1O8VgmCiqRZjzGdrsPrqoOKWjksNfGuC6UNdslBxRf1-luqtZGA/exec";   // Apps Script 배포 관리의 '웹 앱 URL'
+const LOCAL_ = ['localhost', '127.0.0.1', '[::1]', ''].indexOf(location.hostname) >= 0;   // PC 시험(로컬·파일)은 서버에 접속하지 않음 — 접근기록에 안 남게
+const URL_ = LOCAL_ ? '' : "https://script.google.com/macros/s/AKfycbx2BbwdKjUZDq78Xup1O8VgmCiqRZjzGdrsPrqoOKWjksNfGuC6UNdslBxRf1-luqtZGA/exec";   // Apps Script 배포 관리의 '웹 앱 URL'
 let KEY = location.hash.slice(1);   // 주소 뒤 #키 — 서버로 전송되지 않고 이 폰에만 저장됨
 try { if (KEY) localStorage.setItem('dc_key', KEY); else KEY = localStorage.getItem('dc_key') || ''; } catch (x) {}
 let DEV = ''; { const i = KEY.indexOf('&dev='); if (i >= 0) { DEV = decodeURIComponent(KEY.slice(i + 5)); KEY = KEY.slice(0, i); } }   // V213: 앱이 #키&dev=기기ID 로 엶
@@ -1013,7 +1014,7 @@ document.addEventListener('touchstart', e => { if (e.touches && e.touches.length
 document.addEventListener('pointermove', e => { if (lpT && Math.abs(e.clientX - lpX) + Math.abs(e.clientY - lpY) > 12) { clearTimeout(lpT); lpT = null; } });
 document.addEventListener('contextmenu', e => { if (e.target.closest('.lh, .stp, .ib')) e.preventDefault(); });
 window.onerror = (m) => { $('upd').textContent = '화면 오류: ' + m; };
-if (!KEY || URL_.indexOf('http') !== 0) $('upd').textContent = !KEY ? '주소 뒤에 #보기키 를 붙여 주세요' : '웹 앱 주소(URL_)가 비어 있어요';
+if (!KEY || URL_.indexOf('http') !== 0) $('upd').textContent = LOCAL_ ? '로컬 시험 화면 · 서버에 접속하지 않아요' : !KEY ? '주소 뒤에 #보기키 를 붙여 주세요' : '웹 앱 주소(URL_)가 비어 있어요';
 else { load();
 setInterval(() => { if (!document.hidden) load(); }, POLL_SEC * 1000);   // 화면이 숨겨진 동안은 쉼
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); }); }
