@@ -293,7 +293,7 @@ const rcList = R => {   // V133: 발신 아래에 짝 수신(시각 90초·통�
 };
 const rcRes = c => c.s > 0 ? durK(c.s) : (c.k === 'M' ? '부재중' : '연결 안 됨');
 function nextTopHtml(R) {
-  const U = upList(R), L = rcList(R); if (!U.length && !L.length) return '';
+  const U = upList(R), L = rcList(R); if (!R.length) return '';   // 예정·기록이 모두 없어도 상자는 남김(목록·달력의 입구)
   const u = U[0], l = L[0], bad = L.some(x => x.c.s <= 0), a = chTab !== 'rc', dot = bad ? '<i class="rd"></i>' : '';
   const nm = r => `<span class="uc">${E(r.label)}</span>${r.member ? ' · ' + E(r.group) : ''}`;
   const up = a
@@ -587,13 +587,15 @@ function hideAutoOff(d) {
   const seen = new Set();
   d.rows.forEach(r => { if (r.twin) { r.main = !seen.has(r.pk); seen.add(r.pk); } });
 }
+// 월초처럼 통화 기록이 빈 폰(V114+)은 '옛 앱'이 아니라 '기록 0건' → 다음 통화 예정은 그대로 보임
+const knowRecent = r => { if (r.verNum >= 114) r.recentKnown = true; };
 function load() {
   if (busy) return; busy = true;
   if (!data) $('upd').textContent = '불러오는 중…';
   fetch(URL_ + '?key=' + encodeURIComponent(KEY) + (DEV ? '&dev=' + encodeURIComponent(DEV) : '') + '&json=1')
     .then(r => r.text())
     .then(t => { if (t.indexOf('접근할 수 없어요') >= 0) { traceOnce(); throw new Error('denied'); } return JSON.parse(t); })
-    .then(d => { if (!d || !d.rows) throw new Error('bad'); d.rows.forEach(shortLabel); hideAutoOff(d); data = d; render(); drawReg(d.regs || []); drawAcc(d.acc || []); })
+    .then(d => { if (!d || !d.rows) throw new Error('bad'); d.rows.forEach(shortLabel); d.rows.forEach(knowRecent); hideAutoOff(d); data = d; render(); drawReg(d.regs || []); drawAcc(d.acc || []); })
     .catch(err => {
       $('upd').textContent = err && err.message === 'denied' ? '승인되지 않은 기기예요' : data
         ? '⚠ 불러오지 못했어요 · ' + new Date(data.now).toTimeString().slice(0,5) + ' 데이터'
