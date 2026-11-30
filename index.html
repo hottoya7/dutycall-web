@@ -223,7 +223,7 @@ function lineBody(r) {
 }
 function battHtml(r) { return r.batt >= 0 ? `<span class="bt${r.chg ? '' : r.batt <= 10 ? ' lo2' : r.batt <= 30 ? ' lo' : ''}">🔋${r.batt}%${r.chg ? ' ⚡' : ''}</span>` : ''; }
 // V187: 하루 배터리 소모 (서버가 최근 24시간 기록으로 계산, 충전 구간 제외). 카드 오른쪽 한 줄
-function drainHtml(r) { return r.drain >= 0 ? `<small class="dr${r.drain >= 25 ? ' d2' : r.drain >= 15 ? ' d1' : ''}"> · 하루 ${r.drain}%</small>` : ''; }   // V187: 배터리 줄 끝에 하루 소모만 (15%↑ 노랑, 25%↑ 빨강, 측정 중이면 안 보임)
+function drainHtml(r) { return r.drain >= 0 ? `<small class="dr${r.drain >= 30 ? ' d2' : r.drain >= 10 ? ' d1' : ''}"> · 하루 ${r.drain}%</small>` : ''; }   // V187: 배터리 줄 끝에 하루 소모만 (11-30: 10%↑ 주황, 30%↑ 빨강, 측정 중이면 안 보임)
 function drainTxt(r) { return r.drain >= 0 ? ` · 하루 소모 약 ${r.drain}% (충전 안 한 ${r.drainH}시간 기준)` : r.drain === -1 && r.drainH !== undefined ? ` · 하루 소모 측정 중 (${r.drainH}/6시간)` : ''; }
 function setupHtml(r) {
   // V192: 'SIM 미확인 통화' 는 카드가 5줄이면 카드에서 빠지므로 펼친 상세에는 항상 보임
