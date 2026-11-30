@@ -798,6 +798,8 @@ function tagSmall(r) {   // 줄 2번째 줄(상태) 한 칸: 진행 중인 원�
   const c = cmdOf(r.key), now = Date.now();
   if (c && (c.st === '대기' || c.st === '전달') && !pc.has(c.id)) return `<small class="blue">${E(cmdLine(c))}${c.st === '대기' && data.canDel ? `<button class="cx" data-cx="${E(c.id)}">취소</button>` : ''}</small>`;
   if (sel && c && pc.has(c.id)) return `<small class="amb">취소됨 · 5초 뒤 전송</small>`;
+  // 앱 업데이트 설치 중에는 '업데이트 필요' 대신 진행 문구. 30분 넘게 끝 보고가 없으면 다시 서버 상태로
+  if (c && c.kind === '업데이트' && c.st === '시작' && now - (c.upd || c.made) < 1800000) return `<small class="blue">${E(cmdLine(c))}</small>`;
   if (sel) return `<small class="${canSel(r) ? 'blue' : ''}" style="${canSel(r) ? '' : 'color:var(--sub)'}">${fastS(r)}</small>`;   // V133: 선택 모드에서도 대기 중인 명령(취소 버튼)은 그대로 보임
   if (c && r.level === 2 && (c.st === '거절' || c.st === '만료') && now - (c.upd || c.made) < 1800000) return `<small class="amb">${E(cmdLine(c))}</small>`;
   return null;
