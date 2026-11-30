@@ -797,7 +797,7 @@ let sel = null, lpFired = false;   // sel = 선택 모드일 때 고른 줄 키(
 const canSel = r => r.fast >= 0;   // V119 이상 앱만 명령을 받을 수 있음
 const CAP = m => m >= 61 ? 10 : m >= 31 ? 8 : m >= 20 ? 6 : m >= 10 ? 5 : 3;   // 앱 AutoLogic.burstMaxCalls 와 같음
 const DEF = m => m >= 61 ? 5 : m >= 31 ? 4 : m >= 20 ? 3 : m >= 10 ? 2 : 1;   // 앱 burstDefaultCalls 와 같음
-const mL = n => n >= 60 && n % 60 === 0 ? (n / 60) + '시간' : n + '분';
+const CHIPS = [5, 10, 30, 60, 120];   // 예약 '몇 분 뒤'·'몇 분 동안' 버튼 (앱 OptStartAfter·OptBurst5 와 같음)
 const cntS = (a, b) => a === b ? a + '회' : a + '~' + b + '회';
 const fastS = r => r.fast === 1 ? '빨리 받기 · 최대 5분' : r.fast === 0 ? '기본 · 최대 30분' : '앱 V119 필요';
 let cs = null;   // 통화 시작 창 상태
@@ -929,21 +929,21 @@ function csCalc() {
 const startOf = m => Math.floor((Date.now() + m * 60000) / 60000) * 60000;
 function resBase() { const b = data.rows.filter(r => sel.has(r.key) && r.fast !== 1); return b.length ? Math.max(...b.map(nextSync)) : 0; }   // 고른 '기본' 폰 중 가장 늦은 다음 동기화(없으면 0)
 const afterOk = m => { const b = resBase(); return !b || startOf(m) >= b - 600000; };   // 예약 시각 ≥ 기준 − 10분
-function fixAfter() { if (cs.res && resBase()) { const m = [5, 10, 20, 30, 60].find(afterOk); if (m) cs.after = m; } }   // 기본 선택 = 가능한 가장 이른 칩
+function fixAfter() { if (cs.res && resBase()) { const m = CHIPS.find(afterOk); if (m) cs.after = m; } }   // 기본 선택 = 가능한 가장 이른 칩
 function stepCs(k, dd) {
   const cap = CAP(cs.min);
   if (k === 'ab') cs.a = cs.b = Math.min(cap, Math.max(1, cs.a + dd));
   else if (k === 'a') cs.a = Math.min(cs.b, Math.max(1, cs.a + dd));
   else cs.b = Math.min(cap, Math.max(cs.a, cs.b + dd));
 }
-function drawCs() {   // 아래에서 올라오는 'n대에 통화 시작' 창
+function drawCs(typing) {   // 아래에서 올라오는 'n대에 통화 시작' 창. typing = 글자를 치는 중인 직접 입력 칸(그 칸은 그대로 두고 나머지만 다시 그림)
   let el = $('cs');
   if (!cs || !sel || !data) { if (el) el.remove(); return; }
   if (!el) { el = document.createElement('div'); el.id = 'cs'; el.className = 'cs'; document.body.appendChild(el); }
   const sh0 = el.querySelector('.sheet'), top0 = sh0 ? sh0.scrollTop : 0;
   const R = phoneRows(), n = R.length, { at, cap } = csCalc();
   const nF = R.filter(r => r.fast === 1).length, nB = n - nF, base = resBase(), now = Date.now();
-  const c5 = (opts, v, k, dis) => `<div class="c5">${opts.map(x => `<button class="${x === v ? 'on' : ''}" data-c5="${k}" data-v="${x}"${dis && dis(x) ? ' disabled' : ''}>${mL(x)}</button>`).join('')}</div>`;
+  const c5 = (opts, v, k, dis) => `<div class="c5">${opts.map(x => `<button class="${x === v ? 'on' : ''}" data-c5="${k}" data-v="${x}"${dis && dis(x) ? ' disabled' : ''}>${x}분</button>`).join('')}</div>`;
   const lim = cs.res && base ? base - 600000 : 0;
   const okM = cs.min >= 5 && cs.min <= 240, okA0 = !cs.res || (cs.after >= 1 && cs.after <= 240), okL = !lim || at >= lim, okA = okA0 && okL, okC = cs.a >= 1 && cs.b >= cs.a && cs.b <= cap;
   const warn = cs.res && base > now ? `<div class="wn">기본 폰 포함 · ${hmK(base)} 이후부터 예약 가능</div>` : '';
@@ -954,7 +954,7 @@ function drawCs() {   // 아래에서 올라오는 'n대에 통화 시작' 창
     ? `<div class="hr" style="margin-bottom:2px"><span class="lb" style="margin:0">횟수 <small style="display:inline">${lbl}</small></span><a class="lk" data-ed="range">◂ 한 숫자로</a></div><div class="rg"><span>최소</span>${stp(cs.a, 'a', 1, Math.min(cs.b, cap), ' r')}<span>최대</span>${stp(cs.b, 'b', cs.a, cap, ' r')}</div>`
     : `<div class="hr" style="margin-bottom:0"></div><div class="cnt"><div class="lb">횟수<small>${lbl}</small></div>${stp(cs.a, 'ab', 1, cap, ' r')}</div><a class="lk" data-ed="range">범위로 ▸</a>`;
   const sub = [nF ? '빨리 받기 ' + nF : '', nB ? '기본 ' + nB : ''].filter(Boolean).join(' · ');
-  el.innerHTML = `<div class="ov" data-csx="1"></div><div class="sheet"><div class="hd2"></div>
+  const html = `<div class="ov" data-csx="1"></div><div class="sheet"><div class="hd2"></div>
    <div class="ttl"><b>${n}대에 통화 시작</b><i data-csx="1">✕</i></div>
    <div class="sub2">${sub}</div>
    ${R.map(r => `<div class="pl">${E(String(r.twin ? r.full.replace(/ · SIM\d+$/, '') + ' · SIM1+2' : r.full).toUpperCase())}<span class="${r.fast === 1 ? 'f' : ''}">${r.fast === 1 ? '빨리 받기 · 최대 5분' : '기본 · 최대 30분'}</span></div>`).join('')}
@@ -962,12 +962,23 @@ function drawCs() {   // 아래에서 올라오는 'n대에 통화 시작' 창
    <div class="seg2"><button data-res="0" class="${cs.res ? '' : 'on'}">바로 시작</button><button data-res="1" class="${cs.res ? 'on' : ''}">예약 시작</button></div>
    ${est}${warn}
    ${R.some(r => r.twin) ? `<div class="hr">어느 SIM 으로<b>${['기본', 'SIM1', 'SIM2', '번갈아'][cs.sim || 0]}</b></div><div class="seg2">${[[0, '기본'], [1, 'SIM1'], [2, 'SIM2'], [3, '번갈아']].map(([v, t]) => `<button data-sim="${v}" class="${(cs.sim || 0) === v ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}
-   ${cs.res ? (cs.edA ? `<input type="number" inputmode="numeric" min="1" max="240" data-in="after" value="${cs.after}" placeholder="1~240분">` : '') + c5([5, 10, 20, 30, 60], cs.after, 'after', m => !afterOk(m)) : ''}
+   ${cs.res ? (cs.edA ? `<input type="number" inputmode="numeric" min="1" max="240" data-in="after" value="${cs.after}" placeholder="1~240분">` : '') + c5(CHIPS, cs.after, 'after', m => !afterOk(m)) : ''}
    <div class="hr">몇 분 동안<b>${okM ? cs.min + '분' : '—'}</b><a data-ed="min">${cs.edM ? '닫기' : '직접 입력'}</a></div>
-   ${cs.edM ? `<input type="number" inputmode="numeric" min="5" max="240" data-in="min" value="${cs.min}" placeholder="5~240분">` : ''}${c5([5, 10, 30, 60, 120], cs.min, 'min')}
+   ${cs.edM ? `<input type="number" inputmode="numeric" min="5" max="240" data-in="min" value="${cs.min}" placeholder="5~240분">` : ''}${c5(CHIPS, cs.min, 'min')}
    ${cntH}
    ${cs.err ? `<div class="er">${E(cs.err)}</div>` : ''}${!okA0 ? '<div class="er">몇 분 뒤는 1~240분</div>' : !okL ? `<div class="er">기본 폰은 다음 동기화(약 ${hmK(base)}) 전에는 받을 수 없어 ${hmK(lim)} 이전은 예약할 수 없어요</div>` : !okM ? '<div class="er">시간은 5~240분</div>' : !okC ? `<div class="er">${cs.min}분은 최대 ${cap}회</div>` : ''}
    <div class="bt2"><button class="b0" data-csx="1">취소</button><button class="b1" data-go="1"${okA && okM && okC && n && !cs.busy ? '' : ' disabled'}>${cs.busy ? '보내는 중…' : cs.res ? n + '대 · ' + hmK(at) + ' 예약' : n + '대 시작'}</button></div></div>`;
+  if (typing && sh0 && typing.parentNode === sh0) {   // 칸을 새로 만들면 키보드가 닫히고 커서가 사라짐
+    const t = document.createElement('div'); t.innerHTML = html;
+    const nodes = [...t.querySelector('.sheet').childNodes], i = nodes.findIndex(x => x.dataset && x.dataset.in === typing.dataset.in);
+    if (i >= 0) {
+      while (typing.previousSibling) typing.previousSibling.remove();
+      while (typing.nextSibling) typing.nextSibling.remove();
+      typing.before(...nodes.slice(0, i)); typing.after(...nodes.slice(i + 1));
+      return;
+    }
+  }
+  el.innerHTML = html;
   const sh1 = el.querySelector('.sheet'); if (sh1) sh1.scrollTop = top0;
 }
 function csSend() {
@@ -1019,7 +1030,7 @@ document.addEventListener('input', e => {   // 직접 입력 칸 (창을 다시 
   const i = e.target.closest('#cs input'); if (!i || !cs) return;
   const v = parseInt(i.value, 10) || 0;
   if (i.dataset.in === 'after') cs.after = v; else { cs.min = v; if (v >= 5 && v <= 240) cs.a = cs.b = DEF(v); }
-  clearTimeout(i._t); i._t = setTimeout(() => { const k = i.dataset.in, p = i.selectionStart; drawCs(); const j = document.querySelector(`#cs input[data-in="${k}"]`); if (j) { j.focus(); try { j.setSelectionRange(p, p); } catch (x) {} } }, 350);
+  cs.err = ''; drawCs(i);
 });
 function cxSend(id) { post_({ act: 'cancel', id: id }, true).then(x => { if (!x.ok) $('upd').textContent = '취소 실패: ' + (x.error || ''); load(); }).catch(() => load()); }
 function cxQueueAll(ids) {   // V133: 선택한 줄의 대기 명령을 한꺼번에 취소(5초 뒤 전송, 되돌리기 1번으로 모두 되돌림)
