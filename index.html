@@ -168,11 +168,14 @@ table.tb{table-layout:fixed}.tb th,.tb td{padding:9px 2px;white-space:nowrap;ove
 /* V220: 그룹 제목줄 선택칸이 .gh span 의 회색·작은 글씨를 물려받아 ✓ 가 흐리던 것 */
 .gh span.ck{color:#fff;font-size:15px;font-weight:700}
 body.selmode .ut{bottom:calc(146px + env(safe-area-inset-bottom))}   /* V220: 되돌리기 알림이 선택 막대를 가리지 않게 */
-/* V228 혼합월: 지난 요금제1 은 흐리고 작게, 지금 요금제2 는 크고 굵게 */
+/* 혼합월: 지금 구간(.mx2)은 크고 굵게, 다른 구간(.mx1)은 흐리고 작게 */
 .ln .n .mx1{font-size:11px;color:var(--sub)}.ln .n .mx2{font-size:14px;font-weight:700;color:var(--tx);margin:2px 0}
 .no{display:inline-block;width:14px;height:14px;line-height:14px;text-align:center;border-radius:4px;background:var(--line);color:var(--sub);font-style:normal;font-size:10px;font-weight:700;margin-right:5px;vertical-align:1px}.mx2 .no{background:#3b5bdb;color:#fff}.mx1.miss .no{background:var(--amb);color:#201400}
 .ln .n .mx1.miss,.ln .n .miss,.tb td .miss,.tb em{color:var(--amb)!important}.tb em{font-style:normal;font-size:9px}
 .tb .t1{display:block;font-size:10.5px;color:var(--sub);line-height:1.4}.tb .t2n{display:block;font-size:14px;font-weight:700;line-height:1.4}.tb .t2n small{display:block;font-size:9px;font-weight:400;color:var(--sub)}.tb .okv{color:var(--grn)}
+.pnm .mxb{display:block;width:max-content;font-style:normal;font-size:10px;font-weight:700;color:#c4b5fd;border:1px solid #7c6bd6;border-radius:6px;padding:0 4px;margin-top:2px;text-transform:none}
+.tb td small.mxt{display:block;font-size:9.5px;color:#c4b5fd;font-weight:700}.tb .t2n .miss{color:var(--amb)}.ln .n .mx1 span{color:var(--sub)}.ln .n .mx1 b{font-size:inherit;font-weight:inherit}.tb em{font-size:inherit;font-weight:inherit}
+@media (prefers-color-scheme:light){.pnm .mxb,.tb td small.mxt{color:#5b3fc4}}
 </style></head><body>
 <div class="top"><b>통화체크 현황</b><small id="upd">불러오는 중…</small><button id="secB" aria-label="기기 승인·접근 기록" style="display:none"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z"/><path d="M12 8.5v4.2M12 15.8v.1"/></svg><u></u></button></div>
 <div class="bar2"><div class="seg"><button id="bL" class="on">카드·목록</button><button id="bT">표로 보기</button></div><button id="bC" class="ca2"><i>⇳</i><span>모두 펼치기</span><u style="display:none">0</u></button></div><button id="bS" class="fab" style="display:none">✓ 선택</button>
@@ -205,17 +208,22 @@ const cntMin = r => `발신 ${r.cnt}/${r.needCnt}회${okCnt(r) ? CK : ''} · ${r
 const okIn = r => r.inNeedCnt > 0 && r.inCnt >= r.inNeedCnt, okInSec = r => r.inNeedSec > 0 && r.inSec >= r.inNeedSec, okData = r => r.dataGoal > 0 && r.dataMB >= r.dataGoal;   // V143: 수신·데이터 목표 ✓ (발신 목표가 우선, 수신은 집계·표시만)
 const inTxt = r => r.inCnt >= 0 && r.inNeedCnt > 0 ? `수신 ${r.inCnt}/${r.inNeedCnt}회${okIn(r) ? CK : ''} · ${Math.floor(r.inSec / 60)}/${Math.floor(r.inNeedSec / 60)}분${okInSec(r) ? CK : ''}` : '';
 const cellTxt = (r, pre) => `${pre}${r.cell}회${okCell(r) ? CK : ''}`;   // V143: 목표 숨김, 현재값 + 달성 체크만
-// V228 혼합월: 요금제2 구간에는 지난 요금제1(①)과 지금 요금제2(②)를 순서대로, 지금 것(②)을 크게
-const mix2 = r => r.mix && r.mix.p === 2 ? r.mix : null;
+// 혼합월: 두 구간 모두 요금제1(①, 위)·요금제2(②, 아래)를 보이고 지금 구간을 크게. 요금제1 구간의 요금제2 목표는 폰이 보내지 않아
+// 변경일(= 요금제2 시작일)로 계산 — 앱 data/Lines.kt 의 MIX_P2_* 와 같이 고칠 것 (20일까지 7회·4분 / 21일부터 3회·3분)
+const mixOf = r => { const m = r.mix; if (!m) return null; if (m.p === 2) return m; if (m.p !== 1 || !(r.change > 0)) return null;
+  const c = D9(r.change), n = D9(data ? data.now : Date.now()); if (c.getUTCFullYear() !== n.getUTCFullYear() || c.getUTCMonth() !== n.getUTCMonth()) return null;   // 변경일이 이번 달이 아니면 계산하지 않음
+  const late = c.getUTCDate() >= 21; return { p: 1, needCnt2: late ? 3 : 7, needMin2: late ? 3 : 4 }; };
 const bad1 = m => m.cnt < m.needCnt || m.min < m.needMin || (m.data >= 0 && m.data < m.goal);   // 요금제1 미달(횟수·시간·데이터)
-const mixLines = (r, m) => `<div class="il mx1${bad1(m) ? ' miss' : ''}"><i class="no">1</i>${+m.cnt}/${+m.needCnt}회${m.cnt >= m.needCnt ? CK : ''} · ${+m.min}/${+m.needMin}분${m.min >= m.needMin ? CK : ''}${bad1(m) ? ' <b>미달</b>' : ''}</div><div class="il mx2"><i class="no">2</i>${r.cnt}/${r.needCnt}회${okCnt(r) ? CK : ''} · ${r.min}/${r.needMin}분${okMin(r) ? CK : ''}</div>`;
+const mixLines = (r, m) => { const mm = (c, n, a, b) => `${c}/${n}회${n > 0 && c >= n ? CK : ''} · ${a}/${b}분${b > 0 && a >= b ? CK : ''}`, no = (i, t, c) => `<div class="il ${c}"><i class="no">${i}</i>${t}</div>`;
+  return m.p === 2 ? no(1, mm(+m.cnt, +m.needCnt, +m.min, +m.needMin) + (bad1(m) ? ' <b>미달</b>' : ''), 'mx1' + (bad1(m) ? ' miss' : '')) + no(2, mm(r.cnt, r.needCnt, r.min, r.needMin), 'mx2')
+    : no(1, mm(r.cnt, r.needCnt, r.min, r.needMin), 'mx2') + no(2, `${m.needCnt2}회 · ${m.needMin2}분 <span>${mdK(r.change)}부터</span>`, 'mx1'); };
 // 데이터: 요금제1 은 200MB 이상, 요금제2 는 0MB(모바일 데이터 차단, 와이파이는 세지 않음)
 const mixData = m => m.data >= 0 && m.data2 >= 0 ? `데이터 ① <span${m.data < m.goal ? ' class="miss"' : ''}>${fmtMB(+m.data)}${m.data >= m.goal ? CK : ''}</span> ② <span${m.data2 > 0 ? ' class="miss"' : ''}>${fmtMB(+m.data2)}${m.data2 > 0 ? ' 초과' : CK}</span>` : '';
 function lineBody(r) {
   const normal = r.level === 2;
   const own = !r.twin || r.main;   // V139: 데이터·기지국·지금 통화·설정 점검은 폰 공통 → 같은 폰의 대표(가장 앞 SIM) 줄에만
-  const mx = mix2(r);
-  const dm = !(own || r.verNum >= 160) ? '' : mx && mixData(mx) ? mixData(mx) : r.dataMB >= 0 ? `데이터 ${fmtMB(r.dataMB)}${okData(r) ? CK : ''}` : '';
+  const mx = mixOf(r);
+  const dm = !(own || r.verNum >= 160) ? '' : mx && mx.p === 2 && mixData(mx) ? mixData(mx) : r.dataMB >= 0 ? `데이터 ${fmtMB(r.dataMB)}${okData(r) ? CK : ''}` : '';
   const it = inTxt(r);
   const ov = tagSmall(r);   // V119: 선택 모드·원격 명령 상태
   if (ov) return `<div class="il">${cntMin(r)}</div>${ov}`;
@@ -425,7 +433,7 @@ function planHtml(r) {   // V115: 최근 통화 5건 — 눌러야 펼침(접힌
   return `<div class="sec rcT" data-rc="${E(r.key)}"><b>최근 통화 ${r.recent.length}건</b><span>${op ? '▾' : `<span class="pv">${pv}</span> ▸`}</span></div>` + (op ? `<div class="rc">${rc}</div>` : '');
 }
 // 이름 아래 현재 요금제: '요금제2(표준 요금제) · 11월' → 요금제2. 직접 지은 이름은 ' · ' 앞부분만, 목표가 없으면 표시 안 함
-const planNm = r => { const s = String(r.plan || ''), m = s.match(/^요금제\s*(\d+)/); const t = m ? '요금제' + m[1] + (r.mix ? ' · 혼합' : '') : s.split(' · ')[0]; return t ? `<small class="pnm">${E(t)}</small>` : ''; };
+const planNm = r => { const s = String(r.plan || ''), m = s.match(/^요금제\s*(\d+)/); const t = m ? '요금제' + m[1] : s.split(' · ')[0]; return t ? `<small class="pnm">${E(t)}${r.mix ? '<em class="mxb">혼합월</em>' : ''}</small>` : ''; };
 function line(r) {
   const o = open.has(r.key) && !sel ? ' open' : '';
   const ck = sel ? `<span class="ck${sel.has(r.key) ? ' on' : ''}${canSel(r) ? '' : ' no'}"></span>` : '';   // V119: 선택 모드 체크칸
@@ -533,13 +541,14 @@ function renderMain() {
     const bm = Object.keys(mc).sort((a, b) => mc[b] - mc[a])[0] || '';
     const pc = r => { const m = pm(r); if (!m) return E(r.plan || '-'); const s = [m[3] && m[3] !== bm ? m[3] : '', /혼합월/.test(m[2] || '') ? '혼합' : ''].filter(Boolean).join(' '); return m[1] + (s ? `<small>${E(s)}</small>` : ''); };
     const nx0 = upList(R)[0];
-    // V228 혼합월 표: 각 칸 위 = 요금제1(작게), 아래 = 지금 요금제2(크게)
-    const two = (a, b) => `<span class="t1">${a}</span><span class="t2n">${b}</span>`;
-    const tPlan = r => { const m = mix2(r); return m ? two(`1${bad1(m) ? ' <em>미달</em>' : ''}`, '2<small>혼합</small>') : r.mix ? '1<small>혼합</small>' : pc(r); };
-    const tVal = (r, k, nk, ok) => { const m = mix2(r), v = `${r[k]}/${r[nk]}`; return m ? two(`<span${m[k] < m[nk] ? ' class="miss"' : ''}>${+m[k]}/${+m[nk]}</span>`, `<span${ok ? ' class="okv"' : ''}>${v}</span>`) : v; };
+    // 혼합월 표: 각 칸 위 = 요금제1, 아래 = 요금제2, 지금 구간을 크게
+    const two = (a, b, p) => `<span class="${p === 1 ? 't2n' : 't1'}">${a}</span><span class="${p === 1 ? 't1' : 't2n'}">${b}</span>`;
+    const tPlan = r => { if (!r.mix) return pc(r); const m = mixOf(r), tag = '<small class="mxt">혼합월</small>'; return (m ? two(`1${m.p === 2 && bad1(m) ? ' <em>미달</em>' : ''}`, '2', m.p) : String(r.mix.p === 2 ? 2 : 1)) + tag; };
+    const tVal = (r, k, nk, ok) => { const m = mixOf(r), v = `${r[k]}/${r[nk]}`; if (!m) return v; const cur = `<span${ok ? ' class="okv"' : ''}>${v}</span>`;
+      return m.p === 2 ? two(`<span${m[k] < m[nk] ? ' class="miss"' : ''}>${+m[k]}/${+m[nk]}</span>`, cur, 2) : two(cur, `–/${m[nk + '2']}`, 1); };
     $('v').innerHTML = `<div class="tm"><span>${bm ? '요금제 · ' + E(bm) + ' 기준' : ''}</span><span>이상 줄만 색 표시 · 누르면 카드로</span></div><table class="tb"><colgroup><col style="width:32%"><col style="width:12%"><col style="width:15%"><col style="width:15%"><col style="width:13%"><col style="width:13%"></colgroup><tr><th>번호</th><th>요금제</th><th>횟수</th><th>시간</th><th class="nx1">다음</th><th>동기화</th></tr>` +
       R.map(r => { const bad = r.level < 2;
-        return `<tr class="${cls[r.level]}${alRow(r)}" data-id="${E(r.key)}"><td${bad ? ' class="f"' : ''}>${r.twin ? E(r.full.replace(/ · SIM\d+$/, '')) + `<span class="sm sm${r.sim}" aria-label="SIM${r.sim}">${r.sim}</span>` : E(r.full)}${bad ? `<small>${E(r.tag)}</small>` : ''}</td><td>${tPlan(r)}</td><td${okCnt(r) && !mix2(r) ? ' class="ok"' : ''}>${tVal(r, 'cnt', 'needCnt', okCnt(r))}</td><td${okMin(r) && !mix2(r) ? ' class="ok"' : ''}>${tVal(r, 'min', 'needMin', okMin(r))}</td><td${r === nx0 ? ' class="nx1"' : ''}>${hasNx(r) ? (dayK(r.nextAt) === '오늘' ? hmK(r.nextAt) : mdK(r.nextAt)) : '-'}</td><td>${hm(r.ts)}</td></tr>`; }).join('') + '</table>';
+        return `<tr class="${cls[r.level]}${alRow(r)}" data-id="${E(r.key)}"><td${bad ? ' class="f"' : ''}>${r.twin ? E(r.full.replace(/ · SIM\d+$/, '')) + `<span class="sm sm${r.sim}" aria-label="SIM${r.sim}">${r.sim}</span>` : E(r.full)}${bad ? `<small>${E(r.tag)}</small>` : ''}</td><td>${tPlan(r)}</td><td${okCnt(r) && !mixOf(r) ? ' class="ok"' : ''}>${tVal(r, 'cnt', 'needCnt', okCnt(r))}</td><td${okMin(r) && !mixOf(r) ? ' class="ok"' : ''}>${tVal(r, 'min', 'needMin', okMin(r))}</td><td${r === nx0 ? ' class="nx1"' : ''}>${hasNx(r) ? (dayK(r.nextAt) === '오늘' ? hmK(r.nextAt) : mdK(r.nextAt)) : '-'}</td><td>${hm(r.ts)}</td></tr>`; }).join('') + '</table>';
     return;
   }
   const gs = groups(R);
