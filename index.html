@@ -122,13 +122,16 @@ table.tb{table-layout:fixed}.tb th,.tb td{padding:9px 2px;white-space:nowrap;ove
 .tm{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--sub);margin:2px 4px 0}
 .nxs{display:flex;gap:6px;margin-bottom:10px}.nxc{position:relative;flex:1;min-width:0;overflow:hidden;white-space:nowrap;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 11px;cursor:pointer;transition:flex .2s}.nxc.on{flex:3;border-color:#7c8cf8}.nxc .m{font-size:11.5px;color:var(--sub);overflow:hidden;text-overflow:ellipsis}.nxc.sm .nxb{font-size:14px}.nxb.rb{color:var(--red)}.nxc .rd{position:absolute;top:9px;right:9px;width:7px;height:7px;border-radius:50%;background:var(--red)}.uc{text-transform:uppercase}
 .ln{scroll-margin-top:90px}.ln.hl{animation:hl 1.8s ease-out}@keyframes hl{0%,55%{box-shadow:inset 0 0 0 2px #7c8cf8}100%{box-shadow:inset 0 0 0 2px transparent}}
-#ch .ov,#ch .sheet{z-index:9}#ch .sheet{max-height:85vh;display:flex;flex-direction:column;overflow:hidden}#ch .cl{overflow:auto;flex:1;min-height:0;-webkit-overflow-scrolling:touch}
+#ch .ov,#ch .sheet{z-index:9}#ch .sheet{height:85vh;display:flex;flex-direction:column;overflow:hidden}#ch .cl{overflow:auto;flex:1;min-height:0;-webkit-overflow-scrolling:touch}
 #ch .cl>div.dy{display:flex;justify-content:space-between}.dy em{font-style:normal;color:var(--sub);font-weight:400}.w.nu{color:var(--sub);font-size:11.5px;font-weight:400}
 .cw{overflow:auto;flex:1;min-height:0;-webkit-overflow-scrolling:touch}.cw .cl{overflow:visible;flex:none}
 .cn{display:flex;justify-content:space-between;align-items:center;padding:2px 4px 6px;font-size:15px;font-weight:700}.cn i{font-style:normal;color:var(--sub);font-size:22px;width:44px;height:36px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 .cg{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}.cg .hh{text-align:center;font-size:11px;color:var(--sub);padding:2px 0}.cg .hh.su,.cd.su>b{color:var(--red)}
-.cd{min-height:54px;background:var(--bg);border-radius:8px;padding:3px 2px;text-align:center;font-size:11.5px;cursor:pointer}.cd.o{background:none;cursor:default}.cd>b{display:block;font-weight:600;margin-bottom:1px}
+.cd{min-height:48px;background:var(--bg);border-radius:8px;padding:3px 2px;text-align:center;font-size:11.5px;cursor:pointer}.cd.o{background:none;cursor:default}.cd>b{display:block;font-weight:600;margin-bottom:1px}
 .cd.td{outline:2px solid #5b6cf0}.cd.sl{background:rgba(91,108,240,.24)}.cd .p{display:block;font-size:11px;font-weight:700;border-radius:5px;margin:1px 2px 0;line-height:1.35}.cd .p.go{background:rgba(52,199,89,.18);color:var(--grn)}.cd .p.pu{background:rgba(91,108,240,.2);color:#9aa8ff}.cd .fl{display:block;font-size:10px;color:var(--red);line-height:1.2}
+/* 달력 B안: 월 합계 + 회선별 표 */
+.msum{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:0 0 6px}.msum div{background:var(--bg);border-radius:8px;padding:5px 2px;text-align:center;font-size:10.5px;color:var(--sub)}.msum b{display:block;font-size:15px;color:var(--tx)}.msum b.x{color:var(--red)}
+.mt2{width:100%;border-collapse:collapse;font-size:12.5px}.mt2 td,.mt2 th{padding:9px 4px;border-bottom:1px solid var(--line);text-align:right;font-weight:400}.mt2 th{color:var(--sub);font-size:11px}.mt2 td:first-child,.mt2 th:first-child{text-align:left}.mt2 b{text-transform:uppercase}.mt2 small{color:var(--sub);font-size:11px;margin-left:4px}.mt2 tr[data-go]{cursor:pointer}
 .cd2{font-size:13px;font-weight:700;color:#7c8cf8;padding:12px 4px 4px}.cd2 span{font-weight:400;color:var(--sub);font-size:11.5px;margin-left:4px}
 .cm{display:flex;justify-content:space-between;font-size:11.5px;color:var(--sub);padding:2px 4px 6px}
 .cl>div.dy,.cl.A>div.dy{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:1;background:linear-gradient(rgba(91,108,240,.2),rgba(91,108,240,.2)),var(--card);color:#9aa6ff;font-weight:700;font-size:13.5px;padding:8px 10px;border-top:0;border-left:5px solid #5b6cf0;border-radius:0;margin:10px 0 2px;cursor:default}.cl>div.dy.td,.cl.A>div.dy.td{background:#5b6cf0;color:#fff;border-left-color:#3730a3}.cl>div.dy em{font-style:normal;background:#fff;color:#3b4fd8;border-radius:11px;padding:0 9px;font-size:12px}#ch.an .sheet{animation:chup .22s ease-out}@keyframes chup{from{transform:translateY(100%)}}
@@ -350,7 +353,15 @@ function calHtml(R, now) {
   const dtl = (oL.length ? `<div class="cd2">발신 ${oL.length}건<span>연결 ${so.ok} · 안 됨 ${so.no}</span></div><div class="cl A">${oL.map(rowO).join('')}</div>` : '')
     + (su.length && calSel >= tn ? `<div class="cd2">통화 예정 ${su.reduce((a, u) => a + u.n, 0)}회</div><div class="cl A">${su.map(rowU).join('')}</div>` : '')
     || `<div class="cl"><div class="e">이 날은 기록·예정이 없어요</div></div>`;
-  return `<div class="cn"><i data-cm="-1">‹</i>${calY}년 ${calM + 1}월<i data-cm="1">›</i></div><div class="cg">${g}</div><div class="cd2" style="padding-top:14px">${sd.getUTCMonth() + 1}/${sd.getUTCDate()} (${WD[sd.getUTCDay()]})</div>${dtl}<div class="cm" style="padding-top:10px"><span>초록 = 발신 횟수 · 파랑 = 예정 · 빨강 ✗ = 연결 안 됨</span></div>`;
+  // 보는 달의 합계와 회선별 발신 (지운 줄의 기록도 합계와 맞게 표에 넣음)
+  const inM = O.filter(x => { const k = DN(x.t); return k >= f0 && k < f0 + dim; }), mins = L => Math.round(L.reduce((a, x) => a + (x.s > 0 ? x.s : 0), 0) / 60);
+  const mOk = inM.filter(x => x.s > 0).length, mNo = inM.length - mOk;
+  let mUp = 0; for (let k = Math.max(f0, tn); k < f0 + dim; k++) mUp += un(k);
+  const sum = `<div class="msum"><div><b>${mOk}</b>연결</div><div><b${mNo ? ' class="x"' : ''}>${mNo}</b>안 됨</div><div><b>${mins(inM)}분</b>통화 시간</div><div><b>${mUp}</b>남은 예정</div></div>`;
+  const byL = new Map(R.map(r => [r.key, []])); inM.forEach(x => { if (!byL.has(x.key)) byL.set(x.key, []); byL.get(x.key).push(x); });
+  const tr = [...byL].map(([k, L]) => { const n = nmOf(k), ok = L.filter(x => x.s > 0).length; return `<tr${n.key ? ` data-go="${E(n.key)}"` : ''}><td><b>${E(n.l)}</b><small>${E(n.g)}</small></td><td>${ok || '-'}</td><td>${L.length - ok || '-'}</td><td>${ok ? mins(L) + '분' : '-'}</td></tr>`; }).join('');
+  const tbl = inM.length || mUp ? `<div class="cd2" style="padding-top:14px">${calM + 1}월 회선별<span>발신 기준</span></div><table class="mt2"><tr><th>회선</th><th>연결</th><th>안 됨</th><th>시간</th></tr>${tr}</table>` : '';
+  return `<div class="cn"><i data-cm="-1">‹</i>${calY}년 ${calM + 1}월<i data-cm="1">›</i></div>${sum}<div class="cg">${g}</div><div class="cd2" style="padding-top:14px">${sd.getUTCMonth() + 1}/${sd.getUTCDate()} (${WD[sd.getUTCDay()]})</div>${dtl}${tbl}<div class="cm" style="padding-top:10px"><span>초록 = 발신 횟수 · 파랑 = 예정 · 빨강 ✗ = 연결 안 됨</span></div>`;
 }
 function drawCh() {   // V127: 통화 예정·최근 통화 목록 창(바깥·✕ 누르면 닫힘, 줄을 누르면 그 회선 카드로)
   let el = $('ch');
