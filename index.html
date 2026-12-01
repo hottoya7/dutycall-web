@@ -806,7 +806,13 @@ let cs = null;   // 통화 시작 창 상태
 const csDef = () => { let o = {}; try { o = JSON.parse(localStorage.getItem('dc_cs') || '{}'); } catch (x) {} return Object.assign({ res: false, after: 10, min: 60, a: 4, b: 4, range: false, sim: 0 }, o); };
 const UPD_WAIT = 1800000;   // 업데이트 '시작' 뒤 완료 보고를 기다리는 시간(30분)
 function updSt(r, c) {   // 제목줄과 상세가 같게: 새 버전이 됐으면 '끝', 30분 넘게 끝 보고가 없으면 '미확인'
-  if (c.kind !== '업데이트' || c.st !== '시작') return c;
+  if (c.kind !== '업데이트' || (c.st !== '시작' && c.st !== '전달')) return c;
+  if (c.st === '전달') {   // V251: 명령을 받고 시작 보고가 30분 없음(예: USB 로 따로 업데이트) → 최신 버전이면 '끝', 아니면 '미확인'
+    if (Date.now() - (c.got || c.upd || c.made) < UPD_WAIT) return c;
+    const top = data && data.rows ? data.rows.reduce((x, y) => Math.max(x, y.verNum || 0), 0) : 0;
+    if (r && r.verNum > 0 && r.verNum >= top) return Object.assign({}, c, { st: '끝', msg: 'V' + r.verNum + ' 설치됨' });
+    return Object.assign({}, c, { st: '미확인', msg: '설치 시작 보고가 없어요 · 폰에서 앱을 확인해 주세요' });
+  }
   const m = String(c.msg || '').match(/V(\d+)\s*→\s*V(\d+)/);
   if (m && r && r.verNum >= +m[2] && +m[2] > +m[1]) return Object.assign({}, c, { st: '끝', msg: m[0] + ' 설치됨' });
   if (Date.now() - (c.upd || c.made) < UPD_WAIT) return c;
