@@ -159,6 +159,7 @@ table.tb{table-layout:fixed}.tb th,.tb td{padding:9px 2px;white-space:nowrap;ove
 }
 /* V218: 승인 대기·접근 기록은 제목줄 방패 아이콘 → 팝업 (주황 = 승인 대기, 빨간 점 = 새 접근 기록) */
 .top small{margin-left:auto}
+.appbar .top{display:none}.appbar.appmsg .top{display:flex}.appbar .top b,.appbar #secB{display:none!important}
 #secB{flex:none;position:relative;width:44px;height:44px;margin:-8px -6px -8px 6px;border:0;border-radius:12px;background:none;color:var(--sub);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 #secB u{display:none;position:absolute;right:3px;top:3px;width:9px;height:9px;border-radius:9px;background:var(--red);text-decoration:none}
 #secB.nw u{display:block}#secB.wt{background:#ffa726;color:#231500}
@@ -1091,6 +1092,16 @@ document.addEventListener('touchstart', e => { if (e.touches && e.touches.length
 document.addEventListener('pointermove', e => { if (lpT && Math.abs(e.clientX - lpX) + Math.abs(e.clientY - lpY) > 12) { clearTimeout(lpT); lpT = null; } });
 document.addEventListener('contextmenu', e => { if (e.target.closest('.lh, .stp, .ib')) e.preventDefault(); });
 window.onerror = (m) => { $('upd').textContent = '화면 오류: ' + m; };
+// V247: 앱 '전체 현황' 탭(V247 이상, window.DutyBar 있음)은 갱신 시각·방패를 앱 제목줄에 보여 줌 → 이 제목줄은 숨기고, 오류·안내 문구가 있을 때만 문구를 보임. Apps Script 대체 화면(틀 안)은 예전 그대로
+if (window.DutyBar && window.top === window) {
+  const tell = () => { const t = $('upd').textContent, m = t.match(/^● (\d\d:\d\d) 갱신 · /), wait = t === '불러오는 중…', b = $('secB');
+    document.body.classList.toggle('appmsg', !m && !wait);
+    window.DutyBar.set(m ? m[1] + ' 갱신' : wait ? t : '', !!m, b.style.display !== 'none', b.classList.contains('wt') ? b.querySelector('u').textContent : '', b.classList.contains('nw')); };
+  document.body.classList.add('appbar');
+  new MutationObserver(tell).observe($('upd'), { childList: true, characterData: true, subtree: true });
+  new MutationObserver(tell).observe($('secB'), { attributes: true, childList: true, characterData: true, subtree: true });
+  tell();
+}
 if (!KEY || URL_.indexOf('http') !== 0) $('upd').textContent = LOCAL_ ? '로컬 시험 화면 · 서버에 접속하지 않아요' : !KEY ? '주소 뒤에 #보기키 를 붙여 주세요' : '웹 앱 주소(URL_)가 비어 있어요';
 else { load();
 setInterval(() => { if (!document.hidden) load(); }, POLL_SEC * 1000);   // 화면이 숨겨진 동안은 쉼
