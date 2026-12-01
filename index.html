@@ -810,16 +810,19 @@ function updSt(r, c) {   // 제목줄과 상세가 같게: 새 버전이 됐으�
   if (Date.now() - (c.upd || c.made) < UPD_WAIT) return c;
   return Object.assign({}, c, { st: '미확인', msg: (m ? m[0] + ' ' : '') + '설치 완료 보고가 없어요 · 폰에서 앱을 확인해 주세요' });
 }
-function cmdOf(k) {   // 이 줄의 가장 최근 원격 명령 (V139: 같은 폰의 SIM 줄은 명령 1개를 같이 보여 줌)
-  if (!data || !data.cmds) return null;
+const CMD_ACT = ['대기', '전달', '시작', '예약'];
+function cmdsOf(k) {   // 이 줄의 원격 명령: 통화(바로·예약)와 앱 업데이트를 하나씩, 이 순서로 (V139: 같은 폰의 SIM 줄은 명령을 같이 보여 줌)
+  if (!data || !data.cmds) return [];
   const r = data.rows.find(x => x.key === k), ks = r && r.twin ? data.all.filter(x => x.pk === r.pk).map(x => x.key) : [k];
   const L = data.cmds.filter(c => ks.indexOf(c.target) >= 0).sort((a, b) => b.made - a.made).map(c => updSt(r, c));
-  // 진행 중인 원격 명령이 있으면 그 뒤에 온 새벽 실패 알림보다 먼저 보여 줌(취소 버튼이 가려지지 않게)
-  return L.find(c => c.by !== '새벽' && ['대기', '전달', '시작', '예약'].indexOf(c.st) >= 0) || L[0] || null;
+  // 종류마다: 진행 중인 원격 명령이 있으면 그 뒤에 온 새벽 실패 알림보다 먼저 보여 줌(취소 버튼이 가려지지 않게)
+  const pick = M => M.find(c => c.by !== '새벽' && CMD_ACT.indexOf(c.st) >= 0) || M[0];
+  return [pick(L.filter(c => c.kind !== '업데이트')), pick(L.filter(c => c.kind === '업데이트'))].filter(Boolean);
 }
+const cmdMi = (c, head) => `<span class="mt">${head}</span><div><span>${E(cmdLine(c))}</span><span>${hmK(c.made)}${c.by === '새벽' ? '' : ' 보냄'}</span></div>`;
 function twinHtml(r) {   // V139: 같은 폰의 두 번째 SIM 줄 — 폰 공통 정보는 대표 줄로 안내
-  const m = data.rows.find(x => x.pk === r.pk && x.main), c = cmdOf(r.key);
-  return `<div class="mi"><span class="mt">같은 폰 · SIM${m ? m.sim : 1} 줄과 함께</span><div><span>지금 통화 · 설정 점검 · 데이터는 ${m ? `<a class="tw" data-tw="${E(m.key)}">SIM${m.sim} 줄에서 확인 ›</a>` : 'SIM1 줄에서 확인'}</span></div>${c ? `<span class="mt">원격 명령</span><div><span>${E(cmdLine(c))}</span><span>${hmK(c.made)} 보냄</span></div>` : ''}</div>`;
+  const m = data.rows.find(x => x.pk === r.pk && x.main), C = cmdsOf(r.key);
+  return `<div class="mi"><span class="mt">같은 폰 · SIM${m ? m.sim : 1} 줄과 함께</span><div><span>지금 통화 · 설정 점검 · 데이터는 ${m ? `<a class="tw" data-tw="${E(m.key)}">SIM${m.sim} 줄에서 확인 ›</a>` : 'SIM1 줄에서 확인'}</span></div>${C.map(c => cmdMi(c, c.by === '새벽' ? '새벽 자동 설치' : '원격 명령')).join('')}</div>`;
 }
 function phoneRows() { return data.rows.filter(r => sel.has(r.key) && (!r.twin || r.main)); }   // V139: 선택한 줄을 폰 단위로(같은 폰 SIM 줄은 대표 1줄)
 function tog(r, on) { data.rows.filter(x => x.pk === r.pk).forEach(x => on ? sel.add(x.key) : sel.delete(x.key)); }   // V139: 같은 폰의 SIM 줄은 함께 선택·해제
@@ -839,21 +842,27 @@ function mgmtHtml(r) {   // 상세: 지금 통화 · 마지막 지금 통화 · 
   else if (r.bres) h += `<span class="mt">⏰ 예약</span><div><span><b>${hmK(r.bres.at)} 시작 · ${r.bres.min}분 ${cntS(r.bres.a, r.bres.b)}</b></span><span>${untilK(r.bres.at - Date.now())}</span></div>`;
   if (l) h += `<span class="mt">마지막 지금 통화</span><div><span><b>${dayK(l.s)} ${hmK(l.s)} · ${l.min}분 ${l.need}회</b></span></div><div><span>연결 <b>${l.ok} / ${l.need}</b> · 미연결 <b>${l.fail}</b>${l.why ? ' (' + E(l.why) + ')' : ''}</span></div>`;
   if (r.gcut >= 0) h += `<span class="mt">이번 달</span><div><span>소리샘 보호로 끊음 <b>${r.gcut}회</b></span><span>연속 미연결 <b${r.missRun >= 3 ? ' style="color:var(--amb)"' : ''}>${Math.max(r.missRun, 0)}</b></span></div>`;
-  const c = cmdOf(r.key);
-  if (c) h += `<span class="mt">${c.by === '새벽' ? '새벽 자동 설치' : '원격 명령'}</span><div><span>${E(cmdLine(c))}</span><span>${hmK(c.made)}${c.by === '새벽' ? '' : ' 보냄'}</span></div>`;
+  cmdsOf(r.key).forEach(c => h += cmdMi(c, c.by === '새벽' ? '새벽 자동 설치' : '원격 명령'));
   return h ? `<div class="mi">${h}</div>` : '';
 }
-function tagSmall(r) {   // 줄 2번째 줄(상태) 한 칸: 진행 중인 원격 명령이 있으면 그걸, 아니면 서버 상태(파랑=지금 통화·예약)
-  const c = cmdOf(r.key), now = Date.now();
-  if (c && (c.st === '대기' || c.st === '전달') && !pc.has(c.id)) return `<small class="blue">${E(cmdLine(c))}${c.st === '대기' && data.canDel ? `<button class="cx" data-cx="${E(c.id)}">취소</button>` : ''}</small>`;
-  if (sel && c && pc.has(c.id)) return `<small class="amb">취소됨 · 5초 뒤 전송</small>`;
-  // 앱 업데이트 설치 중에는 '업데이트 필요' 대신 진행 문구 (30분이 지나면 cmdOf 가 '미확인'으로 바꿈)
-  if (c && c.kind === '업데이트' && c.st === '시작') return `<small class="blue">${E(cmdLine(c))}</small>`;
-  if (sel) return `<small class="${canSel(r) ? 'blue' : ''}" style="${canSel(r) ? '' : 'color:var(--sub)'}">${fastS(r)}</small>`;   // V133: 선택 모드에서도 대기 중인 명령(취소 버튼)은 그대로 보임
-  // 업데이트 실패·만료·미확인: 아직 옛 버전인 줄은 '업데이트 필요' 대신 사유를 보여 줌 ('확인 필요' 빨강 줄은 원래 사유 유지)
-  if (c && c.kind === '업데이트' && (c.st === '거절' || c.st === '만료' || c.st === '미확인') && r.level > 0 && r.verNum < data.rows.reduce((m, x) => Math.max(m, x.verNum || 0), 0)) return `<small class="amb">${E(cmdLine(c))}</small>`;
-  if (c && r.level === 2 && (c.st === '거절' || c.st === '만료') && now - (c.upd || c.made) < 1800000) return `<small class="amb">${E(cmdLine(c))}</small>`;
-  return null;
+function tagSmall(r) {   // 줄 2번째 줄(상태) 칸: 보여 줄 원격 명령이 있으면 통화·업데이트를 각각 한 줄씩(취소 버튼도 각각), 아니면 서버 상태(파랑=지금 통화·예약)
+  const C = cmdsOf(r.key), now = Date.now();
+  const sm = (cls, c, btn) => `<small class="${cls}">${E(cmdLine(c))}${btn || ''}</small>`;
+  const H = C.map(c => {
+    const upd = c.kind === '업데이트', wait = c.st === '대기' || c.st === '전달';
+    if (wait && !pc.has(c.id)) return sm('blue', c, c.st === '대기' && data.canDel ? `<button class="cx" data-cx="${E(c.id)}">취소</button>` : '');
+    if (sel && pc.has(c.id)) return `<small class="amb">${upd ? '업데이트' : '통화 명령'} 취소됨 · 5초 뒤 전송</small>`;
+    // 앱 업데이트 설치 중에는 '업데이트 필요' 대신 진행 문구 (30분이 지나면 cmdsOf 가 '미확인'으로 바꿈)
+    if (upd && c.st === '시작') return sm('blue', c);
+    if (sel) return '';
+    // 업데이트 실패·만료·미확인: 아직 옛 버전인 줄은 '업데이트 필요' 대신 사유를 보여 줌 ('확인 필요' 빨강 줄은 원래 사유 유지)
+    if (upd && (c.st === '거절' || c.st === '만료' || c.st === '미확인') && r.level > 0 && r.verNum < data.rows.reduce((m, x) => Math.max(m, x.verNum || 0), 0)) return sm('amb', c);
+    if (r.level === 2 && (c.st === '거절' || c.st === '만료') && now - (c.upd || c.made) < 1800000) return sm('amb', c);
+    return '';
+  });
+  // 한 명령이 보이면 진행 중인 다른 명령도 함께 보여 줌
+  if (H.some(x => x)) return C.map((c, i) => H[i] || (CMD_ACT.indexOf(c.st) >= 0 && !pc.has(c.id) ? sm('blue', c) : '')).join('');
+  return sel ? `<small class="${canSel(r) ? 'blue' : ''}" style="${canSel(r) ? '' : 'color:var(--sub)'}">${fastS(r)}</small>` : null;   // V133: 선택 모드에서도 대기 중인 명령(취소 버튼)은 그대로 보임
 }
 // V133: 폰 뒤로 가기 — 선택 모드·통화 시작 창·목록 창·다음 통화 창이 열려 있으면 앱이 닫히지 않고 그 창만 닫힘
 let bkOn = false, bkIgn = false;
@@ -872,7 +881,7 @@ addEventListener('popstate', () => {
 setInterval(syncBack, 200);
 function pendSel() {   // V133: 선택한 줄 중 취소할 수 있는(대기) 명령 id 목록
   if (!sel || !data || !data.canDel) return [];
-  return [...sel].map(k => cmdOf(k)).filter(c => c && c.st === '대기' && !pc.has(c.id)).map(c => c.id).filter((v, i, a) => a.indexOf(v) === i);
+  return [...sel].flatMap(k => cmdsOf(k)).filter(c => c && c.st === '대기' && !pc.has(c.id)).map(c => c.id).filter((v, i, a) => a.indexOf(v) === i);
 }
 function selBar() {
   let el = $('sbar');
@@ -1049,7 +1058,7 @@ function cxQueue(id) {   // V120: 취소 명령은 5초 뒤에 보냄 — 그 �
   const c = data && data.cmds ? data.cmds.find(x => x.id === id) : null;
   let box = $('ut'); if (!box) { box = document.createElement('div'); box.id = 'ut'; box.className = 'ut'; document.body.appendChild(box); }
   const el = document.createElement('div'); el.className = 'ui';
-  el.innerHTML = `<span>${c && c.kind === '예약' ? hmK(c.at) + ' 예약' : '바로 시작'} 취소</span><button data-un="${E(id)}">되돌리기</button>`;
+  el.innerHTML = `<span>${c && c.kind === '업데이트' ? '앱 업데이트' : c && c.kind === '예약' ? hmK(c.at) + ' 예약' : '바로 시작'} 취소</span><button data-un="${E(id)}">되돌리기</button>`;
   box.appendChild(el);
   const t = setTimeout(() => { pc.delete(id); el.remove(); cxSend(id); }, 5000);
   pc.set(id, { t, el });
