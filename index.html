@@ -797,7 +797,8 @@ let sel = null, lpFired = false;   // sel = 선택 모드일 때 고른 줄 키(
 const canSel = r => r.fast >= 0;   // V119 이상 앱만 명령을 받을 수 있음
 const CAP = m => m >= 61 ? 10 : m >= 31 ? 8 : m >= 20 ? 6 : m >= 10 ? 5 : 3;   // 앱 AutoLogic.burstMaxCalls 와 같음
 const DEF = m => m >= 61 ? 5 : m >= 31 ? 4 : m >= 20 ? 3 : m >= 10 ? 2 : 1;   // 앱 burstDefaultCalls 와 같음
-const CHIPS = [5, 10, 30, 60, 120];   // 예약 '몇 분 뒤'·'몇 분 동안' 버튼 (앱 OptStartAfter·OptBurst5 와 같음)
+const CHIPS = [5, 10, 30, 60, 120];   // 예약 '몇 분 동안' 버튼 (앱 OptBurst5 와 같음)
+const AFTER = [10, 30, 60, 120, 240];   // 예약 '몇 분 뒤 시작' 버튼 (웹만 — 원격 예약은 5분 뒤가 거의 안 눌림, 12-01)
 const cntS = (a, b) => a === b ? a + '회' : a + '~' + b + '회';
 const fastS = r => r.fast === 1 ? '빨리 받기 · 최대 5분' : r.fast === 0 ? '기본 · 최대 30분' : '앱 V119 필요';
 let cs = null;   // 통화 시작 창 상태
@@ -938,7 +939,7 @@ function csCalc() {
 const startOf = m => Math.floor((Date.now() + m * 60000) / 60000) * 60000;
 function resBase() { const b = data.rows.filter(r => sel.has(r.key) && r.fast !== 1); return b.length ? Math.max(...b.map(nextSync)) : 0; }   // 고른 '기본' 폰 중 가장 늦은 다음 동기화(없으면 0)
 const afterOk = m => { const b = resBase(); return !b || startOf(m) >= b - 600000; };   // 예약 시각 ≥ 기준 − 10분
-function fixAfter() { if (cs.res && resBase()) { const m = CHIPS.find(afterOk); if (m) cs.after = m; } }   // 기본 선택 = 가능한 가장 이른 칩
+function fixAfter() { if (cs.res && resBase()) { const m = AFTER.find(afterOk); if (m) cs.after = m; } }   // 기본 선택 = 가능한 가장 이른 칩
 function stepCs(k, dd) {
   const cap = CAP(cs.min);
   if (k === 'ab') cs.a = cs.b = Math.min(cap, Math.max(1, cs.a + dd));
@@ -971,7 +972,7 @@ function drawCs(typing) {   // 아래에서 올라오는 'n대에 통화 시작'
    <div class="seg2"><button data-res="0" class="${cs.res ? '' : 'on'}">바로 시작</button><button data-res="1" class="${cs.res ? 'on' : ''}">예약 시작</button></div>
    ${est}${warn}
    ${R.some(r => r.twin) ? `<div class="hr">어느 SIM 으로<b>${['기본', 'SIM1', 'SIM2', '번갈아'][cs.sim || 0]}</b></div><div class="seg2">${[[0, '기본'], [1, 'SIM1'], [2, 'SIM2'], [3, '번갈아']].map(([v, t]) => `<button data-sim="${v}" class="${(cs.sim || 0) === v ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}
-   ${cs.res ? (cs.edA ? `<input type="number" inputmode="numeric" min="1" max="240" data-in="after" value="${cs.after}" placeholder="1~240분">` : '') + c5(CHIPS, cs.after, 'after', m => !afterOk(m)) : ''}
+   ${cs.res ? (cs.edA ? `<input type="number" inputmode="numeric" min="1" max="240" data-in="after" value="${cs.after}" placeholder="1~240분">` : '') + c5(AFTER, cs.after, 'after', m => !afterOk(m)) : ''}
    <div class="hr">몇 분 동안<b>${okM ? cs.min + '분' : '—'}</b><a data-ed="min">${cs.edM ? '닫기' : '직접 입력'}</a></div>
    ${cs.edM ? `<input type="number" inputmode="numeric" min="5" max="240" data-in="min" value="${cs.min}" placeholder="5~240분">` : ''}${c5(CHIPS, cs.min, 'min')}
    ${cntH}
