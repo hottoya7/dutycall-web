@@ -826,7 +826,8 @@ function updSt(r, c) {   // 제목줄과 상세가 같게: 새 버전이 됐으�
   if (c.kind !== '업데이트' || (c.st !== '시작' && c.st !== '전달')) return c;
   if (c.st === '전달') {   // V251: 명령을 받고 시작 보고가 30분 없음(예: USB 로 따로 업데이트) → 최신 버전이면 '끝', 아니면 '미확인'
     if (Date.now() - (c.got || c.upd || c.made) < UPD_WAIT) return c;
-    const top = data && data.rows ? data.rows.reduce((x, y) => Math.max(x, y.verNum || 0), 0) : 0;
+    // V260: 기준은 드라이브 최신 APK (전에는 폰들 중 가장 높은 버전이라, 아무 폰도 새 버전이 아니면 옛 버전도 '끝'으로 보였음)
+    const top = data && data.apkVer > 0 ? data.apkVer : data && data.rows ? data.rows.reduce((x, y) => Math.max(x, y.verNum || 0), 0) : 0;
     if (r && r.verNum > 0 && r.verNum >= top) return Object.assign({}, c, { st: '끝', msg: 'V' + r.verNum + ' 설치됨' });
     return Object.assign({}, c, { st: '미확인', msg: '설치 시작 보고가 없어요 · 폰에서 앱을 확인해 주세요' });
   }
