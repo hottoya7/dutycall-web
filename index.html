@@ -202,8 +202,8 @@ const POLL_SEC = 15;   // 자동 갱신 간격(초). 서버 부하를 더 줄이
 let data = null, mode = 'list', busy = false; const open = new Set();
 const $ = id => document.getElementById(id);
 const E = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const hm = t => { if (!t) return '-'; const d = new Date(t), n = new Date(); const s = d.toTimeString().slice(0,5);
-  return d.toDateString() === n.toDateString() ? s : (n - d < 172800000 ? '어제' : (d.getMonth()+1)+'/'+d.getDate()); };
+const hm = t => { if (!t) return '-'; const d = new Date(t), n = new Date(), y = new Date(n.getFullYear(), n.getMonth(), n.getDate() - 1); const s = d.toTimeString().slice(0,5);
+  return d.toDateString() === n.toDateString() ? s : (d.toDateString() === y.toDateString() ? '어제' : (d.getMonth()+1)+'/'+d.getDate()); };
 const pct = (a, b) => b > 0 ? Math.min(100, Math.round(a * 100 / b)) : 0;
 // V153: 목표 횟수·목표 시간 통합 막대 — 진한 부분 = 두 목표 중 낮은 쪽(둘 다 채운 만큼), 연한 부분 = 앞선 쪽까지
 const goalBar = r => { const a = r.needCnt > 0 ? pct(r.cnt, r.needCnt) : null, b = r.needMin > 0 ? pct(r.min, r.needMin) : null; const v = [a, b].filter(x => x !== null); const lo = v.length ? Math.min(...v) : 0, hi = v.length ? Math.max(...v) : 0; const k = hi > 0 ? Math.round(lo * 100 / hi) : 100; return `<div class="bar"><i style="width:${hi}%;background:linear-gradient(to right,var(--c) ${k}%,color-mix(in srgb,var(--c) 32%,transparent) ${k}%)"></i></div>`; };
@@ -821,18 +821,19 @@ let cs = null;   // 통화 시작 창 상태
 const csDef = () => { let o = {}; try { o = JSON.parse(localStorage.getItem('dc_cs') || '{}'); } catch (x) {} return Object.assign({ res: false, after: 10, min: 60, a: 4, b: 4, range: false, sim: 0 }, o); };
 const UPD_WAIT = 1800000;   // 업데이트 '시작' 뒤 완료 보고를 기다리는 시간(30분)
 const isLatest = r => !!(r && data && data.apkVer > 0 && r.verNum >= data.apkVer);   // V259: 드라이브 최신 APK 와 같은(이상) 버전
+const topVer = () => data && data.apkVer > 0 ? data.apkVer : data && data.rows ? data.rows.reduce((x, y) => Math.max(x, y.verNum || 0), 0) : 0;   // 비교 기준: 드라이브 최신 APK (모를 때만 폰들 중 최고 버전)
 function updSt(r, c) {   // 제목줄과 상세가 같게: 새 버전이 됐으면 '끝', 30분 넘게 끝 보고가 없으면 '미확인'
   if (c.kind === '업데이트' && c.st === '대기' && c.by !== '새벽' && isLatest(r)) return Object.assign({}, c, { st: '취소', msg: '최신 버전입니다 · 자동 취소' });   // V259: 서버가 다음 전달 때 취소
   if (c.kind !== '업데이트' || (c.st !== '시작' && c.st !== '전달')) return c;
   if (c.st === '전달') {   // V251: 명령을 받고 시작 보고가 30분 없음(예: USB 로 따로 업데이트) → 최신 버전이면 '끝', 아니면 '미확인'
     if (Date.now() - (c.got || c.upd || c.made) < UPD_WAIT) return c;
     // V260: 기준은 드라이브 최신 APK (전에는 폰들 중 가장 높은 버전이라, 아무 폰도 새 버전이 아니면 옛 버전도 '끝'으로 보였음)
-    const top = data && data.apkVer > 0 ? data.apkVer : data && data.rows ? data.rows.reduce((x, y) => Math.max(x, y.verNum || 0), 0) : 0;
-    if (r && r.verNum > 0 && r.verNum >= top) return Object.assign({}, c, { st: '끝', msg: 'V' + r.verNum + ' 설치됨' });
+    if (r && r.verNum > 0 && r.verNum >= topVer()) return Object.assign({}, c, { st: '끝', msg: 'V' + r.verNum + ' 설치됨' });
     return Object.assign({}, c, { st: '미확인', msg: '설치 시작 보고가 없어요 · 폰에서 앱을 확인해 주세요' });
   }
   const m = String(c.msg || '').match(/V(\d+)\s*→\s*V(\d+)/);
   if (m && r && r.verNum >= +m[2] && +m[2] > +m[1]) return Object.assign({}, c, { st: '끝', msg: m[0] + ' 설치됨' });
+  if (!m && isLatest(r)) return Object.assign({}, c, { st: '끝', msg: 'V' + r.verNum + ' 설치됨' });   // 통화 중이라 미룬 '시작'(버전 표시 없음)도 최신이 되면 '끝'
   if (Date.now() - (c.upd || c.made) < UPD_WAIT) return c;
   return Object.assign({}, c, { st: '미확인', msg: (m ? m[0] + ' ' : '') + '설치 완료 보고가 없어요 · 폰에서 앱을 확인해 주세요' });
 }
@@ -882,7 +883,7 @@ function tagSmall(r) {   // 줄 2번째 줄(상태) 칸: 보여 줄 원격 명�
     if (upd && c.st === '시작') return sm('blue', c);
     if (sel) return '';
     // 업데이트 실패·만료·미확인: 아직 옛 버전인 줄은 '업데이트 필요' 대신 사유를 보여 줌 ('확인 필요' 빨강 줄은 원래 사유 유지)
-    if (upd && (c.st === '거절' || c.st === '만료' || c.st === '미확인') && r.level > 0 && r.verNum < data.rows.reduce((m, x) => Math.max(m, x.verNum || 0), 0)) return sm('amb', c);
+    if (upd && (c.st === '거절' || c.st === '만료' || c.st === '미확인') && r.level > 0 && r.verNum < topVer()) return sm('amb', c);
     if (r.level === 2 && (c.st === '거절' || c.st === '만료') && now - (c.upd || c.made) < 1800000) return sm('amb', c);
     return '';
   });
