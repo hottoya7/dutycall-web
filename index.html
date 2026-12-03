@@ -177,6 +177,15 @@ body.selmode .ut{bottom:calc(146px + env(safe-area-inset-bottom))}   /* V220: �
 .pnm .mxb{display:block;width:max-content;font-style:normal;font-size:10px;font-weight:700;color:#c4b5fd;border:1px solid #7c6bd6;border-radius:6px;padding:0 4px;margin-top:2px;text-transform:none}
 .tb td small.mxt{display:block;font-size:9.5px;color:#c4b5fd;font-weight:700}.tb .t2n .miss{color:var(--amb)}.ln .n .mx1 span{color:var(--sub)}.ln .n .mx1 b{font-size:inherit;font-weight:inherit}.tb em{font-size:inherit;font-weight:inherit}
 @media (prefers-color-scheme:light){.pnm .mxb,.tb td small.mxt{color:#5b3fc4}}
+/* V257: Wi-Fi·모바일 데이터 상태 아이콘 (이름 아래) */
+.nic{display:flex;gap:4px;margin-top:5px;text-transform:none}
+.ni{display:inline-flex;align-items:center;justify-content:center;width:26px;height:19px;border-radius:6px;background:var(--line);color:var(--sub);position:relative}
+.ni svg{width:15px;height:15px}
+.ni.on{background:rgba(38,167,120,.18);color:#4cd08f}.ni.dt{background:rgba(124,140,248,.2);color:#9fadff}.ni.wait{color:var(--tx)}
+.ni.off{opacity:.75}.ni.off::after{content:'';position:absolute;left:4px;right:4px;top:9px;height:1.6px;background:var(--sub);transform:rotate(-38deg)}
+.ni.warn{background:#ffa726;color:#231500}.ln.al2 .ni.warn{color:#231500}
+.tb .nic{display:inline-flex;gap:2px;margin:0 0 0 4px;vertical-align:-3px}.tb .ni{width:17px;height:14px;border-radius:4px}.tb .ni svg{width:11px;height:11px}.tb .ni.off::after{left:2px;right:2px;top:6px}
+@media (prefers-color-scheme:light){.ni.on{color:#137a55}.ni.dt{color:#3b5bdb}}
 </style></head><body>
 <div class="top"><b>통화체크 현황</b><small id="upd">불러오는 중…</small><button id="secB" aria-label="기기 승인·접근 기록" style="display:none"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z"/><path d="M12 8.5v4.2M12 15.8v.1"/></svg><u></u></button></div>
 <div class="bar2"><div class="seg"><button id="bL" class="on">카드·목록</button><button id="bT">표로 보기</button></div><button id="bC" class="ca2"><i>⇳</i><span>모두 펼치기</span><u style="display:none">0</u></button></div><button id="bS" class="fab" style="display:none">✓ 선택</button>
@@ -433,17 +442,23 @@ function planHtml(r) {   // V115: 최근 통화 5건 — 눌러야 펼침(접힌
   const pv = c0 ? `${dayK(c0.t)} ${hmK(c0.t)} ${c0.k === 'O' ? '발신' : '수신'} ${c0.s <= 0 ? (c0.k === 'M' ? '부재중' : '연결 안 됨') : durK(c0.s)}` : '기록 없음';
   return `<div class="sec rcT" data-rc="${E(r.key)}"><b>최근 통화 ${r.recent.length}건</b><span>${op ? '▾' : `<span class="pv">${pv}</span> ▸`}</span></div>` + (op ? `<div class="rc">${rc}</div>` : '');
 }
+// V257: Wi-Fi·모바일 데이터 상태. 폰 공통이라 듀얼 SIM 은 대표 줄에만, 옛 앱(net 없음)은 표시 안 함. 주황 = 혼합월 요금제2 구간(목표 0MB)인데 데이터 켜짐
+const WI = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M3 9.5a13 13 0 0 1 18 0M6.5 13.5a8 8 0 0 1 11 0M10 17.3a3 3 0 0 1 4 0"/><circle cx="12" cy="20" r="1" fill="currentColor"/></svg>';
+const DI = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4"/></svg>';
+const netWarn = r => !!(r.net && r.net.d && r.mix && r.mix.p === 2);
+const netTxt = r => (r.net.w === 2 ? 'Wi-Fi 연결' : r.net.w === 1 ? 'Wi-Fi 미연결' : 'Wi-Fi 꺼짐') + ' · 데이터 ' + (r.net.d ? '켜짐' : '꺼짐') + (netWarn(r) ? ' (0MB 구간)' : '');
+const netIcons = r => !r.net || (r.twin && !r.main) ? '' : `<span class="nic" role="img" aria-label="${netTxt(r)}" title="${netTxt(r)}"><span class="ni ${r.net.w === 2 ? 'on' : r.net.w === 1 ? 'wait' : 'off'}">${WI}</span><span class="ni ${!r.net.d ? 'off' : netWarn(r) ? 'warn' : 'dt'}">${DI}</span></span>`;
 // 이름 아래 현재 요금제: '요금제2(표준 요금제) · 11월' → 요금제2. 직접 지은 이름은 ' · ' 앞부분만, 목표가 없으면 표시 안 함
 const planNm = r => { const s = String(r.plan || ''), m = s.match(/^요금제\s*(\d+)/); const t = m ? '요금제' + m[1] : s.split(' · ')[0]; return t ? `<small class="pnm">${E(t)}${r.mix ? '<em class="mxb">혼합월</em>' : ''}</small>` : ''; };
 function line(r) {
   const o = open.has(r.key) && !sel ? ' open' : '';
   const ck = sel ? `<span class="ck${sel.has(r.key) ? ' on' : ''}${canSel(r) ? '' : ' no'}"></span>` : '';   // V119: 선택 모드 체크칸
-  return `<div class="ln ${cls[r.level]}${o}${alRow(r)}" data-id="${E(r.key)}"><div class="lh${sel ? ' s' : ''}">${ck}<b><span class="nmt">${E(r.label)}</span>${r.twin ? `<span class="sm sm${r.sim}">SIM${r.sim}</span>` : ''}${planNm(r)}</b>
+  return `<div class="ln ${cls[r.level]}${o}${alRow(r)}" data-id="${E(r.key)}"><div class="lh${sel ? ' s' : ''}">${ck}<b><span class="nmt">${E(r.label)}</span>${r.twin ? `<span class="sm sm${r.sim}">SIM${r.sim}</span>` : ''}${planNm(r)}${netIcons(r)}</b>
    <div class="n">${lineBody(r)}${goalBar(r)}</div><div class="t">${hm(r.ts)}<small class="ns"> · ${nsTxt(r)}</small><span class="t2">${battHtml(r)}${drainHtml(r)}</span>${nextHtml(r)}</div></div>
    <div class="det"><div class="g"><span>요금제 <b>${E(r.plan || '-')}</b></span><span>앱 <b>${E(r.ver)}</b></span>
    <span>발신/수신(이번 달) <b>${r.out} / ${r.inn}</b></span><span>자동 통화 <b>${r.auto ? '켜짐' : '꺼짐'}</b></span>
    <span>기본 전화앱 <b>${r.dialer ? '예' : '아니오'}</b></span><span>소리샘 보호 <b>${r.guard ? '켜짐' : '꺼짐'}</b></span>
-   <span>마지막 통화 <b>${hm(r.lastCall)}</b></span><span>${E(r.carrier)} <b>${E(r.model)}</b></span>${r.batt >= 0 ? `<span>배터리 <b>${r.batt}%${r.chg ? ' · 충전 중' : ' · 충전 안 함'}${drainTxt(r)}</b></span>` : ''}${r.fast >= 0 ? `<span>원격 <b>${r.fast ? '빨리 받기' : '일반 받기'}</b></span>` : ''}</div>${!r.twin || r.main ? mgmtHtml(r) : twinHtml(r)}${planHtml(r)}${!r.twin || r.main ? setupHtml(r) : ''}${data.canDel ? `<button class="dl${armed === r.key ? ' on' : ''}" data-k="${E(r.key)}">${armed === r.key ? '한 번 더 누르면 삭제' : r.twin ? '이 폰 삭제 (SIM 2줄)' : '이 줄 삭제'}</button>` : ''}</div></div>`;
+   <span>마지막 통화 <b>${hm(r.lastCall)}</b></span>${r.net && (!r.twin || r.main) ? `<span>네트워크 <b>${netTxt(r)}</b></span>` : ''}<span>${E(r.carrier)} <b>${E(r.model)}</b></span>${r.batt >= 0 ? `<span>배터리 <b>${r.batt}%${r.chg ? ' · 충전 중' : ' · 충전 안 함'}${drainTxt(r)}</b></span>` : ''}${r.fast >= 0 ? `<span>원격 <b>${r.fast ? '빨리 받기' : '일반 받기'}</b></span>` : ''}</div>${!r.twin || r.main ? mgmtHtml(r) : twinHtml(r)}${planHtml(r)}${!r.twin || r.main ? setupHtml(r) : ''}${data.canDel ? `<button class="dl${armed === r.key ? ' on' : ''}" data-k="${E(r.key)}">${armed === r.key ? '한 번 더 누르면 삭제' : r.twin ? '이 폰 삭제 (SIM 2줄)' : '이 줄 삭제'}</button>` : ''}</div></div>`;
 }
 function groups(R) {
   const m = new Map();
@@ -549,7 +564,7 @@ function renderMain() {
       return m.p === 2 ? two(`<span${m[k] < m[nk] ? ' class="miss"' : ''}>${+m[k]}/${+m[nk]}</span>`, cur, 2) : two(cur, `–/${m[nk + '2']}`, 1); };
     $('v').innerHTML = `<div class="tm"><span>${bm ? '요금제 · ' + E(bm) + ' 기준' : ''}</span><span>이상 줄만 색 표시 · 누르면 카드로</span></div><table class="tb"><colgroup><col style="width:32%"><col style="width:12%"><col style="width:15%"><col style="width:15%"><col style="width:13%"><col style="width:13%"></colgroup><tr><th>번호</th><th>요금제</th><th>횟수</th><th>시간</th><th class="nx1">다음</th><th>동기화</th></tr>` +
       R.map(r => { const bad = r.level < 2;
-        return `<tr class="${cls[r.level]}${alRow(r)}" data-id="${E(r.key)}"><td${bad ? ' class="f"' : ''}>${r.twin ? E(r.full.replace(/ · SIM\d+$/, '')) + `<span class="sm sm${r.sim}" aria-label="SIM${r.sim}">${r.sim}</span>` : E(r.full)}${bad ? `<small>${E(r.tag)}</small>` : ''}</td><td>${tPlan(r)}</td><td${okCnt(r) && !mixOf(r) ? ' class="ok"' : ''}>${tVal(r, 'cnt', 'needCnt', okCnt(r))}</td><td${okMin(r) && !mixOf(r) ? ' class="ok"' : ''}>${tVal(r, 'min', 'needMin', okMin(r))}</td><td${r === nx0 ? ' class="nx1"' : ''}>${hasNx(r) ? (dayK(r.nextAt) === '오늘' ? hmK(r.nextAt) : mdK(r.nextAt)) : '-'}</td><td>${hm(r.ts)}</td></tr>`; }).join('') + '</table>';
+        return `<tr class="${cls[r.level]}${alRow(r)}" data-id="${E(r.key)}"><td${bad ? ' class="f"' : ''}>${r.twin ? E(r.full.replace(/ · SIM\d+$/, '')) + `<span class="sm sm${r.sim}" aria-label="SIM${r.sim}">${r.sim}</span>` : E(r.full)}${netIcons(r)}${bad ? `<small>${E(r.tag)}</small>` : ''}</td><td>${tPlan(r)}</td><td${okCnt(r) && !mixOf(r) ? ' class="ok"' : ''}>${tVal(r, 'cnt', 'needCnt', okCnt(r))}</td><td${okMin(r) && !mixOf(r) ? ' class="ok"' : ''}>${tVal(r, 'min', 'needMin', okMin(r))}</td><td${r === nx0 ? ' class="nx1"' : ''}>${hasNx(r) ? (dayK(r.nextAt) === '오늘' ? hmK(r.nextAt) : mdK(r.nextAt)) : '-'}</td><td>${hm(r.ts)}</td></tr>`; }).join('') + '</table>';
     return;
   }
   const gs = groups(R);
