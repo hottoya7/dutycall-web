@@ -820,7 +820,9 @@ const fastS = r => r.fast === 1 ? '빨리 받기 · 최대 5분 확인' : r.fast
 let cs = null;   // 통화 시작 창 상태
 const csDef = () => { let o = {}; try { o = JSON.parse(localStorage.getItem('dc_cs') || '{}'); } catch (x) {} return Object.assign({ res: false, after: 10, min: 60, a: 4, b: 4, range: false, sim: 0 }, o); };
 const UPD_WAIT = 1800000;   // 업데이트 '시작' 뒤 완료 보고를 기다리는 시간(30분)
+const isLatest = r => !!(r && data && data.apkVer > 0 && r.verNum >= data.apkVer);   // V259: 드라이브 최신 APK 와 같은(이상) 버전
 function updSt(r, c) {   // 제목줄과 상세가 같게: 새 버전이 됐으면 '끝', 30분 넘게 끝 보고가 없으면 '미확인'
+  if (c.kind === '업데이트' && c.st === '대기' && c.by !== '새벽' && isLatest(r)) return Object.assign({}, c, { st: '취소', msg: '최신 버전입니다 · 자동 취소' });   // V259: 서버가 다음 전달 때 취소
   if (c.kind !== '업데이트' || (c.st !== '시작' && c.st !== '전달')) return c;
   if (c.st === '전달') {   // V251: 명령을 받고 시작 보고가 30분 없음(예: USB 로 따로 업데이트) → 최신 버전이면 '끝', 아니면 '미확인'
     if (Date.now() - (c.got || c.upd || c.made) < UPD_WAIT) return c;
@@ -914,7 +916,7 @@ function selBar() {
   const n = phoneRows().length, pd = pendSel(), nu = updRows().length;
   document.body.style.paddingBottom = pd.length ? '224px' : '160px';
   const allOk = data.rows.filter(canSel), ab = `<button class="sbx" data-sb="all"${allOk.length && allOk.every(r => sel.has(r.key)) ? ' disabled' : ''}>전체 선택</button>`;   // V224: 명령을 받을 수 있는 줄 전부 선택
-  const ub = `<button class="b0" data-sb="upd"${nu && !updBusy ? '' : ' disabled'}>${updPend ? '보낼 예정…' : updBusy ? '보내는 중…' : '⬆ 앱 업데이트' + (nu < n ? ' ' + nu + '대' : '')}</button>`;   // V220: 한 번 누르면 5초 뒤 전송(그 안에 되돌리기)
+  const ub = `<button class="b0" data-sb="upd"${nu && !updBusy ? '' : ' disabled'}>${updPend ? '보낼 예정…' : updBusy ? '보내는 중…' : n && !nu && phoneRows().some(isLatest) ? '✓ 최신 버전' : '⬆ 앱 업데이트' + (nu < n ? ' ' + nu + '대' : '')}</button>`;   // V220: 한 번 누르면 5초 뒤 전송(그 안에 되돌리기)
   el.innerHTML = (pd.length
     ? `<div class="l2"><button class="bw" data-sb="cxall">대기 명령 ${pd.length}개 취소</button>${ub}<button class="b1" data-sb="go"${n ? '' : ' disabled'}>▶ 지금 통화 시작</button></div><b>${n}대 선택<span class="tg">대기 명령 ${pd.length}</span></b>${ab}<button class="sbx" data-sb="x"${sel.size ? '' : ' disabled'}>선택 해제</button><button class="sbc" data-sb="close">✕ 닫기</button>`
     : `<div class="l2">${ub}<button class="b1" data-sb="go"${n ? '' : ' disabled'}>▶ 지금 통화 시작</button></div><b>${n}대 선택</b>${ab}<button class="sbx" data-sb="x"${sel.size ? '' : ' disabled'}>선택 해제</button><button class="sbc" data-sb="close">✕ 닫기</button>`)
@@ -922,7 +924,7 @@ function selBar() {
 }
 // V216: 고른 폰에 '지금 업데이트' 명령 (앱 V216 이상만 — 옛 앱은 명령을 오해할 수 있어 서버도 거름)
 let updBusy = false, updMsg = '', updPend = null;   // updPend = 5초 기다리는 업데이트 명령 {rows, t, i, el}
-function updRows() { return phoneRows().filter(r => r.verNum >= 216); }
+function updRows() { return phoneRows().filter(r => r.verNum >= 216 && !isLatest(r)); }   // V259: 이미 최신 버전인 폰은 빼고 보냄
 function updClick() {
   if (updBusy) return;
   const rows = updRows().map(r => r.key); if (!rows.length) return;
@@ -935,6 +937,10 @@ function updClick() {
   updPend = { rows: rows, sig: phoneRows().map(r => r.key).sort().join(), el: el, t: setTimeout(() => updSend(false), 5000), i: setInterval(() => { if (--left > 0) el.querySelector('button').textContent = '되돌리기 (' + left + ')'; }, 1000) };
   selBar();
 }
+function updToast(t) {   // V259: 알림 한 줄 (4초)
+  let box = $('ut'); if (!box) { box = document.createElement('div'); box.id = 'ut'; box.className = 'ut'; document.body.appendChild(box); }
+  const el = document.createElement('div'); el.className = 'ui'; el.innerHTML = `<span>${E(t)}</span>`; box.appendChild(el); setTimeout(() => el.remove(), 4000);
+}
 function updDone() { const p = updPend; if (!p) return null; clearTimeout(p.t); clearInterval(p.i); p.el.remove(); updPend = null; return p; }
 function updUndo() { if (!updDone()) return; updBusy = false; selBar(); }
 function updSend(leaving) {
@@ -944,6 +950,7 @@ function updSend(leaving) {
   post_({ act: 'new', p: { rows: JSON.stringify(p.rows), kind: 'upd' } }, leaving).then(x => {
     if (!x.ok) return fail(x.error || '');
     updBusy = false;
+    if (x.latest > 0) updToast((x.ids && x.ids.length ? x.ids.length + '대 업데이트 보냄 · ' : '') + x.latest + '대는 최신 버전입니다 (' + x.ver + ')');
     if (sel && phoneRows().map(r => r.key).sort().join() === p.sig) setSel(false); else if (sel) selBar();
     load();
   }).catch(er => fail(er));
