@@ -459,7 +459,7 @@ function line(r) {
    <div class="det"><div class="g"><span>요금제 <b>${E(r.plan || '-')}</b></span><span>앱 <b>${E(r.ver)}</b></span>
    <span>발신/수신(이번 달) <b>${r.out} / ${r.inn}</b></span><span>자동 통화 <b>${r.auto ? '켜짐' : '꺼짐'}</b></span>
    <span>기본 전화앱 <b>${r.dialer ? '예' : '아니오'}</b></span><span>소리샘 보호 <b>${r.guard ? '켜짐' : '꺼짐'}</b></span>
-   <span>마지막 통화 <b>${hm(r.lastCall)}</b></span>${r.net && (!r.twin || r.main) ? `<span>네트워크 <b>${netTxt(r)}</b></span>` : ''}<span>${E(r.carrier)} <b>${E(r.model)}</b></span>${r.batt >= 0 ? `<span>배터리 <b>${r.batt}%${r.chg ? ' · 충전 중' : ' · 충전 안 함'}${drainTxt(r)}</b></span>` : ''}${r.fast >= 0 ? `<span>원격 <b>${r.fast ? '빨리 받기' : '일반 받기'}</b></span>` : ''}</div>${!r.twin || r.main ? mgmtHtml(r) : twinHtml(r)}${planHtml(r)}${!r.twin || r.main ? setupHtml(r) : ''}${data.canDel ? `<button class="dl${armed === r.key ? ' on' : ''}" data-k="${E(r.key)}">${armed === r.key ? '한 번 더 누르면 삭제' : r.twin ? '이 폰 삭제 (SIM 2줄)' : '이 줄 삭제'}</button>` : ''}</div></div>`;
+   <span>마지막 통화 <b>${hm(r.lastCall)}</b></span>${r.net && (!r.twin || r.main) ? `<span>네트워크 <b>${netTxt(r)}</b></span>` : ''}<span>${E(r.carrier)} <b>${E(r.model)}</b></span>${r.batt >= 0 ? `<span>배터리 <b>${r.batt}%${r.chg ? ' · 충전 중' : ' · 충전 안 함'}${drainTxt(r)}</b></span>` : ''}</div>${!r.twin || r.main ? mgmtHtml(r) : twinHtml(r)}${planHtml(r)}${!r.twin || r.main ? setupHtml(r) : ''}${data.canDel ? `<button class="dl${armed === r.key ? ' on' : ''}" data-k="${E(r.key)}">${armed === r.key ? '한 번 더 누르면 삭제' : r.twin ? '이 폰 삭제 (SIM 2줄)' : '이 줄 삭제'}</button>` : ''}</div></div>`;
 }
 function groups(R) {
   const m = new Map();
@@ -808,7 +808,8 @@ $('bT').onclick = () => { if (sel) setSel(false); mode = 'table'; $('bT').classN
 // ───── V119: 선택 모드(보기 → 자세히 → 조작) · 원격 '지금 통화 시작' 창 · 관리 정보 ─────
 const SYNC_MIN = 30;   // 다음 동기화 = 마지막 보고 + 30분. 허용 시간대(밖이면 60분)는 행 데이터에 없어 항상 30분으로 계산
 const nextSync = r => r.ts + SYNC_MIN * 60000;
-const nsTxt = r => r.fast === 1 ? '5분마다 확인' : nextSync(r) <= Date.now() ? '다음 곧' : '다음 ' + hmK(nextSync(r));   // [2]와 예약 칩 제한이 같은 계산을 씀
+const pushR = r => !!r && r.verNum >= 267;   // V267: 웹 명령을 알림으로 바로 받는 앱
+const nsTxt = r => pushR(r) ? '알림으로 바로' : r.fast === 1 ? '5분마다 확인' : nextSync(r) <= Date.now() ? '다음 곧' : '다음 ' + hmK(nextSync(r));   // [2]와 예약 칩 제한이 같은 계산을 씀
 const pc = new Map();   // V120: 취소 대기 중인 명령 id → {t, el} (5초 안에 되돌리기 가능)
 let sel = null, lpFired = false;   // sel = 선택 모드일 때 고른 줄 키(Set), 아니면 null
 const canSel = r => r.fast >= 0;   // V119 이상 앱만 명령을 받을 수 있음
@@ -817,7 +818,7 @@ const DEF = m => m >= 61 ? 5 : m >= 31 ? 4 : m >= 20 ? 3 : m >= 10 ? 2 : 1;   //
 const CHIPS = [5, 10, 30, 60, 120];   // 예약 '몇 분 동안' 버튼 (앱 OptBurst5 와 같음)
 const AFTER = [10, 30, 60, 120, 240];   // 예약 '몇 분 뒤 시작' 버튼 (웹만 — 원격 예약은 5분 뒤가 거의 안 눌림, 12-01)
 const cntS = (a, b) => a === b ? a + '회' : a + '~' + b + '회';
-const fastS = r => r.fast === 1 ? '빨리 받기 · 최대 5분 확인' : r.fast === 0 ? '일반 받기 · 최대 30분 확인' : '앱 V119 필요';
+const fastS = r => !(r.fast >= 0) ? '앱 V119 필요' : pushR(r) ? '알림으로 바로 받음' : r.fast === 1 ? '최대 5분 안에 확인' : '최대 30분 안에 확인';
 let cs = null;   // 통화 시작 창 상태
 const csDef = () => { let o = {}; try { o = JSON.parse(localStorage.getItem('dc_cs') || '{}'); } catch (x) {} return Object.assign({ res: false, after: 10, min: 60, a: 4, b: 4, range: false, sim: 0 }, o); };
 const UPD_WAIT = 1800000;   // 업데이트 '시작' 뒤 완료 보고를 기다리는 시간(30분)
@@ -839,6 +840,8 @@ function updSt(r, c) {   // 제목줄과 상세가 같게: 새 버전이 됐으�
   return Object.assign({}, c, { st: '미확인', msg: (m ? m[0] + ' ' : '') + '설치 완료 보고가 없어요 · 폰에서 앱을 확인해 주세요' });
 }
 const CMD_ACT = ['대기', '전달', '시작', '예약'];
+// V266: 취소 버튼 — 대기 명령, 그리고 알림 받는 앱이 이미 받은 예약
+const canCx = (r, c) => c.st === '대기' || (c.kind === '예약' && (c.st === '전달' || c.st === '예약') && pushR(r));
 function cmdsOf(k) {   // 이 줄의 원격 명령: 통화(바로·예약)와 앱 업데이트를 하나씩, 이 순서로 (V139: 같은 폰의 SIM 줄은 명령을 같이 보여 줌)
   if (!data || !data.cmds) return [];
   const r = data.rows.find(x => x.key === k), ks = r && r.twin ? data.all.filter(x => x.pk === r.pk).map(x => x.key) : [k];
@@ -886,7 +889,7 @@ function tagSmall(r) {   // 줄 2번째 줄(상태) 칸: 보여 줄 원격 명�
   const sm = (cls, c, btn) => btn ? `<small class="${cls} cl"><span>${E(cmdLine(c))}</span>${btn}</small>` : `<small class="${cls}">${E(cmdLine(c))}</small>`;   // 취소 버튼은 항상 글 오른쪽(좁으면 글만 줄바꿈)
   const H = C.map(c => {
     const upd = c.kind === '업데이트', wait = c.st === '대기' || c.st === '전달';
-    if (wait && !pc.has(c.id)) return sm('blue', c, c.st === '대기' && data.canDel ? `<button class="cx" data-cx="${E(c.id)}">취소</button>` : '');
+    if ((wait || (c.kind === '예약' && c.st === '예약' && pushR(r))) && !pc.has(c.id)) return sm('blue', c, canCx(r, c) && data.canDel ? `<button class="cx" data-cx="${E(c.id)}">취소</button>` : '');
     if (sel && pc.has(c.id)) return `<small class="amb">${upd ? '업데이트' : '통화 명령'} 취소됨 · 5초 뒤 전송</small>`;
     // 앱 업데이트 설치 중에는 '업데이트 필요' 대신 진행 문구 (30분이 지나면 cmdsOf 가 '미확인'으로 바꿈)
     if (upd && c.st === '시작') return sm('blue', c);
@@ -917,7 +920,7 @@ addEventListener('popstate', () => {
 setInterval(syncBack, 200);
 function pendSel() {   // V133: 선택한 줄 중 취소할 수 있는(대기) 명령 id 목록
   if (!sel || !data || !data.canDel) return [];
-  return [...sel].flatMap(k => cmdsOf(k)).filter(c => c && c.st === '대기' && !pc.has(c.id)).map(c => c.id).filter((v, i, a) => a.indexOf(v) === i);
+  return [...sel].flatMap(k => { const r = data.rows.find(x => x.key === k); return cmdsOf(k).filter(c => c && canCx(r, c)); }).filter(c => !pc.has(c.id)).map(c => c.id).filter((v, i, a) => a.indexOf(v) === i);
 }
 function selBar() {
   let el = $('sbar');
@@ -977,7 +980,7 @@ function csCalc() {
   return { at, cap: CAP(cs.min) };
 }
 const startOf = m => Math.floor((Date.now() + m * 60000) / 60000) * 60000;
-function resBase() { const b = data.rows.filter(r => sel.has(r.key) && r.fast !== 1); return b.length ? Math.max(...b.map(nextSync)) : 0; }   // 고른 '일반 받기' 폰 중 가장 늦은 다음 확인(동기화)(없으면 0)
+function resBase() { const b = data.rows.filter(r => sel.has(r.key) && r.fast !== 1 && !pushR(r)); return b.length ? Math.max(...b.map(nextSync)) : 0; }   // 고른 옛 앱 폰(주기 확인) 중 가장 늦은 다음 확인(동기화)(없으면 0)
 const afterOk = m => { const b = resBase(); return !b || startOf(m) >= b - 600000; };   // 예약 시각 ≥ 기준 − 10분
 function fixAfter() { if (cs.res && resBase()) { const m = AFTER.find(afterOk); if (m) cs.after = m; } }   // 기본 선택 = 가능한 가장 이른 칩
 function stepCs(k, dd) {
@@ -992,22 +995,22 @@ function drawCs(typing) {   // 아래에서 올라오는 'n대에 통화 시작'
   if (!el) { el = document.createElement('div'); el.id = 'cs'; el.className = 'cs'; document.body.appendChild(el); }
   const sh0 = el.querySelector('.sheet'), top0 = sh0 ? sh0.scrollTop : 0;
   const R = phoneRows(), n = R.length, { at, cap } = csCalc();
-  const nF = R.filter(r => r.fast === 1).length, nB = n - nF, base = resBase(), now = Date.now();
+  const nOld = R.filter(r => !pushR(r)).length, base = resBase(), now = Date.now();
   const c5 = (opts, v, k, dis) => `<div class="c5">${opts.map(x => `<button class="${x === v ? 'on' : ''}" data-c5="${k}" data-v="${x}"${dis && dis(x) ? ' disabled' : ''}>${x}분</button>`).join('')}</div>`;
   const lim = cs.res && base ? base - 600000 : 0;
   const okM = cs.min >= 5 && cs.min <= 240, okA0 = !cs.res || (cs.after >= 1 && cs.after <= 240), okL = !lim || at >= lim, okA = okA0 && okL, okC = cs.a >= 1 && cs.b >= cs.a && cs.b <= cap;
-  const warn = cs.res && base - 600000 > now ? `<div class="wn">일반 받기 폰 포함 · ${hmK(base - 600000)} 이후 예약 가능</div>` : '';
-  const est = cs.res ? '' : `<div class="ex">${R.every(r => r.verNum >= 266) ? '바로 알림 · 첫 발신은 폰마다 다른 시각(몇 분 안) · 알림을 1분 안에 못 받으면 만료' : 'V266 앱은 바로 알림 · 옛 앱은 다음 확인 때'}</div>`;
+  const warn = cs.res && base - 600000 > now ? `<div class="wn">옛 앱 폰 포함 · ${hmK(base - 600000)} 이후 예약 가능</div>` : '';
+  const est = cs.res ? '' : `<div class="ex">${R.every(pushR) ? '바로 알림 · 첫 발신은 폰마다 다른 시각(몇 분 안) · 알림을 1분 안에 못 받으면 만료' : 'V267 앱은 알림으로 바로 · 옛 앱은 다음 확인 때'}</div>`;
   const stp = (v, k, lo, hi, c) => `<div class="stp${c || ''}"><button data-st="${k}" data-d="-1"${v <= lo ? ' disabled' : ''}>−</button><b>${v}회</b><button data-st="${k}" data-d="1"${v >= hi ? ' disabled' : ''}>+</button></div>`;
   const lbl = `기본 ${DEF(cs.min)} · 최대 ${cap}`;
   const cntH = cs.range
     ? `<div class="hr" style="margin-bottom:2px"><span class="lb" style="margin:0">횟수 <small style="display:inline">${lbl}</small></span><a class="lk" data-ed="range">◂ 한 숫자로</a></div><div class="rg"><span>최소</span>${stp(cs.a, 'a', 1, Math.min(cs.b, cap), ' r')}<span>최대</span>${stp(cs.b, 'b', cs.a, cap, ' r')}</div>`
     : `<div class="hr" style="margin-bottom:0"></div><div class="cnt"><div class="lb">횟수<small>${lbl}</small></div>${stp(cs.a, 'ab', 1, cap, ' r')}</div><a class="lk" data-ed="range">범위로 ▸</a>`;
-  const sub = !cs.res && R.every(r => r.verNum >= 266) ? '고른 폰이 바로 명령을 받아 시작합니다' : [nF ? '빨리 받기 ' + nF : '', nB ? '일반 받기 ' + nB : ''].filter(Boolean).join(' · ');
+  const sub = nOld ? '옛 앱 ' + nOld + '대는 다음 확인 때 받아요' : cs.res ? '고른 폰이 바로 예약을 받아요' : '고른 폰이 바로 명령을 받아 시작합니다';
   const html = `<div class="ov" data-csx="1"></div><div class="sheet"><div class="hd2"></div>
    <div class="ttl"><b>${n}대에 통화 시작</b><i data-csx="1">✕</i></div>
    <div class="sub2">${sub}</div>
-   ${R.map(r => `<div class="pl">${E(String(r.twin && data.rows.filter(x => x.pk === r.pk && sel.has(x.key)).length > 1 ? r.full.replace(/ · SIM\d+$/, '') + ' · SIM1+2' : r.full).toUpperCase())}<span class="${r.fast === 1 ? 'f' : ''}">${!cs.res && r.verNum >= 266 ? '푸시로 바로 받음' : r.fast === 1 ? '빨리 받기 · 최대 5분 확인' : '일반 받기 · 최대 30분 확인'}</span></div>`).join('')}
+   ${R.map(r => `<div class="pl">${E(String(r.twin && data.rows.filter(x => x.pk === r.pk && sel.has(x.key)).length > 1 ? r.full.replace(/ · SIM\d+$/, '') + ' · SIM1+2' : r.full).toUpperCase())}<span class="${pushR(r) ? 'f' : ''}">${fastS(r)}</span></div>`).join('')}
    <div class="hr">언제 시작<b>${cs.res ? (okA0 ? cs.after + '분 뒤 · ' + hmK(at) : '—') : '바로'}</b>${cs.res ? `<a data-ed="after">${cs.edA ? '닫기' : '직접 입력'}</a>` : ''}</div>
    <div class="seg2"><button data-res="0" class="${cs.res ? '' : 'on'}">바로 시작</button><button data-res="1" class="${cs.res ? 'on' : ''}">예약 시작</button></div>
    ${est}${warn}
@@ -1016,7 +1019,7 @@ function drawCs(typing) {   // 아래에서 올라오는 'n대에 통화 시작'
    <div class="hr">몇 분 동안<b>${okM ? cs.min + '분' : '—'}</b><a data-ed="min">${cs.edM ? '닫기' : '직접 입력'}</a></div>
    ${cs.edM ? `<input type="number" inputmode="numeric" min="5" max="240" data-in="min" value="${cs.min}" placeholder="5~240분">` : ''}${c5(CHIPS, cs.min, 'min')}
    ${cntH}
-   ${cs.err ? `<div class="er">${E(cs.err)}</div>` : ''}${!okA0 ? '<div class="er">몇 분 뒤는 1~240분</div>' : !okL ? `<div class="er">일반 받기 폰은 다음 확인(약 ${hmK(base)}) 때 받아서 ${hmK(lim)} 이전은 예약할 수 없어요</div>` : !okM ? '<div class="er">시간은 5~240분</div>' : !okC ? `<div class="er">${cs.min}분은 최대 ${cap}회</div>` : ''}
+   ${cs.err ? `<div class="er">${E(cs.err)}</div>` : ''}${!okA0 ? '<div class="er">몇 분 뒤는 1~240분</div>' : !okL ? `<div class="er">옛 앱 폰은 다음 확인(약 ${hmK(base)}) 때 받아서 ${hmK(lim)} 이전은 예약할 수 없어요</div>` : !okM ? '<div class="er">시간은 5~240분</div>' : !okC ? `<div class="er">${cs.min}분은 최대 ${cap}회</div>` : ''}
    <div class="bt2"><button class="b0" data-csx="1">취소</button><button class="b1" data-go="1"${okA && okM && okC && n && !cs.busy ? '' : ' disabled'}>${cs.busy ? '보내는 중…' : cs.res ? n + '대 · ' + hmK(at) + ' 예약' : n + '대 시작'}</button></div></div>`;
   if (typing && sh0 && typing.parentNode === sh0) {   // 칸을 새로 만들면 키보드가 닫히고 커서가 사라짐
     const t = document.createElement('div'); t.innerHTML = html;
