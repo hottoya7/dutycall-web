@@ -852,9 +852,17 @@ function twinHtml(r) {   // V139: 같은 폰의 두 번째 SIM 줄 — 폰 공�
   const m = data.rows.find(x => x.pk === r.pk && x.main), C = cmdsOf(r.key);
   return `<div class="mi"><span class="mt">같은 폰 · SIM${m ? m.sim : 1} 줄과 함께</span><div><span>지금 통화 · 설정 점검 · 데이터는 ${m ? `<a class="tw" data-tw="${E(m.key)}">SIM${m.sim} 줄에서 확인 ›</a>` : 'SIM1 줄에서 확인'}</span></div>${C.map(c => cmdMi(c, c.by === '새벽' ? '새벽 자동 설치' : '원격 명령')).join('')}</div>`;
 }
-function phoneRows() { return data.rows.filter(r => sel.has(r.key) && (!r.twin || r.main)); }   // V139: 선택한 줄을 폰 단위로(같은 폰 SIM 줄은 대표 1줄)
-function tog(r, on) { data.rows.filter(x => x.pk === r.pk).forEach(x => on ? sel.add(x.key) : sel.delete(x.key)); }   // V139: 같은 폰의 SIM 줄은 함께 선택·해제
+function phoneRows() {
+  const seen = new Set();
+  return data.rows.filter(r => { if (!sel.has(r.key) || seen.has(r.pk || r.key)) return false; seen.add(r.pk || r.key); return true; });
+}
+function tog(r, on) { if (on) sel.add(r.key); else sel.delete(r.key); }
 function cmdLine(c) {
+  if (c.kind === '긴급') {
+    if (c.st === '대기') return '지금 통화 · 폰 수신 대기';
+    if (c.st === '전달') return '지금 통화 · 폰이 명령을 조회함';
+    return '지금 통화 · ' + c.st + (c.msg ? ' · ' + c.msg : '');
+  }
   if (c.kind === '업데이트') {   // V216: 앱 업데이트 명령
     const su = { '대기': '📨 업데이트 대기', '전달': '📨 업데이트 전달됨', '시작': '⬆ 업데이트 중', '끝': '✓ 업데이트', '거절': '✗ 업데이트 안 됨', '만료': '✗ 업데이트 만료', '미확인': '⚠ 업데이트 확인 안 됨', '취소': '업데이트 취소됨' }[c.st] || c.st;
     return (c.by === '새벽' ? '✗ 새벽 업데이트 안 됨' : su) + (c.msg ? ' · ' + c.msg : '');
@@ -989,21 +997,21 @@ function drawCs(typing) {   // 아래에서 올라오는 'n대에 통화 시작'
   const lim = cs.res && base ? base - 600000 : 0;
   const okM = cs.min >= 5 && cs.min <= 240, okA0 = !cs.res || (cs.after >= 1 && cs.after <= 240), okL = !lim || at >= lim, okA = okA0 && okL, okC = cs.a >= 1 && cs.b >= cs.a && cs.b <= cap;
   const warn = cs.res && base - 600000 > now ? `<div class="wn">일반 받기 폰 포함 · ${hmK(base - 600000)} 이후 예약 가능</div>` : '';
-  const est = !cs.res ? `<div class="ex">${base ? '예상 시작 ' + (base <= now ? '곧' : '약 ' + hmK(base)) + ' (일반 받기 폰은 다음 확인 때)' : '예상 시작 약 5분 안에'}</div>` : '';
+  const est = cs.res ? '' : `<div class="ex">${R.every(r => r.verNum >= 266) ? '바로 알림 · 첫 발신은 폰마다 다른 시각(몇 분 안) · 알림을 1분 안에 못 받으면 만료' : 'V266 앱은 바로 알림 · 옛 앱은 다음 확인 때'}</div>`;
   const stp = (v, k, lo, hi, c) => `<div class="stp${c || ''}"><button data-st="${k}" data-d="-1"${v <= lo ? ' disabled' : ''}>−</button><b>${v}회</b><button data-st="${k}" data-d="1"${v >= hi ? ' disabled' : ''}>+</button></div>`;
   const lbl = `기본 ${DEF(cs.min)} · 최대 ${cap}`;
   const cntH = cs.range
     ? `<div class="hr" style="margin-bottom:2px"><span class="lb" style="margin:0">횟수 <small style="display:inline">${lbl}</small></span><a class="lk" data-ed="range">◂ 한 숫자로</a></div><div class="rg"><span>최소</span>${stp(cs.a, 'a', 1, Math.min(cs.b, cap), ' r')}<span>최대</span>${stp(cs.b, 'b', cs.a, cap, ' r')}</div>`
     : `<div class="hr" style="margin-bottom:0"></div><div class="cnt"><div class="lb">횟수<small>${lbl}</small></div>${stp(cs.a, 'ab', 1, cap, ' r')}</div><a class="lk" data-ed="range">범위로 ▸</a>`;
-  const sub = [nF ? '빨리 받기 ' + nF : '', nB ? '일반 받기 ' + nB : ''].filter(Boolean).join(' · ');
+  const sub = !cs.res && R.every(r => r.verNum >= 266) ? '고른 폰이 바로 명령을 받아 시작합니다' : [nF ? '빨리 받기 ' + nF : '', nB ? '일반 받기 ' + nB : ''].filter(Boolean).join(' · ');
   const html = `<div class="ov" data-csx="1"></div><div class="sheet"><div class="hd2"></div>
    <div class="ttl"><b>${n}대에 통화 시작</b><i data-csx="1">✕</i></div>
    <div class="sub2">${sub}</div>
-   ${R.map(r => `<div class="pl">${E(String(r.twin ? r.full.replace(/ · SIM\d+$/, '') + ' · SIM1+2' : r.full).toUpperCase())}<span class="${r.fast === 1 ? 'f' : ''}">${r.fast === 1 ? '빨리 받기 · 최대 5분 확인' : '일반 받기 · 최대 30분 확인'}</span></div>`).join('')}
+   ${R.map(r => `<div class="pl">${E(String(r.twin && data.rows.filter(x => x.pk === r.pk && sel.has(x.key)).length > 1 ? r.full.replace(/ · SIM\d+$/, '') + ' · SIM1+2' : r.full).toUpperCase())}<span class="${r.fast === 1 ? 'f' : ''}">${!cs.res && r.verNum >= 266 ? '푸시로 바로 받음' : r.fast === 1 ? '빨리 받기 · 최대 5분 확인' : '일반 받기 · 최대 30분 확인'}</span></div>`).join('')}
    <div class="hr">언제 시작<b>${cs.res ? (okA0 ? cs.after + '분 뒤 · ' + hmK(at) : '—') : '바로'}</b>${cs.res ? `<a data-ed="after">${cs.edA ? '닫기' : '직접 입력'}</a>` : ''}</div>
    <div class="seg2"><button data-res="0" class="${cs.res ? '' : 'on'}">바로 시작</button><button data-res="1" class="${cs.res ? 'on' : ''}">예약 시작</button></div>
    ${est}${warn}
-   ${R.some(r => r.twin) ? `<div class="hr">어느 SIM 으로<b>${['기본', 'SIM1', 'SIM2', '번갈아'][cs.sim || 0]}</b></div><div class="seg2">${[[0, '기본'], [1, 'SIM1'], [2, 'SIM2'], [3, '번갈아']].map(([v, t]) => `<button data-sim="${v}" class="${(cs.sim || 0) === v ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}
+   ${R.some(r => r.twin && data.rows.filter(x => x.pk === r.pk && sel.has(x.key)).length > 1) ? `<div class="hr">어느 SIM 으로<b>${['기본', 'SIM1', 'SIM2', '번갈아'][cs.sim || 0]}</b></div><div class="seg2">${[[0, '기본'], [1, 'SIM1'], [2, 'SIM2'], [3, '번갈아']].map(([v, t]) => `<button data-sim="${v}" class="${(cs.sim || 0) === v ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}
    ${cs.res ? (cs.edA ? `<input type="number" inputmode="numeric" min="1" max="240" data-in="after" value="${cs.after}" placeholder="1~240분">` : '') + c5(AFTER, cs.after, 'after', m => !afterOk(m)) : ''}
    <div class="hr">몇 분 동안<b>${okM ? cs.min + '분' : '—'}</b><a data-ed="min">${cs.edM ? '닫기' : '직접 입력'}</a></div>
    ${cs.edM ? `<input type="number" inputmode="numeric" min="5" max="240" data-in="min" value="${cs.min}" placeholder="5~240분">` : ''}${c5(CHIPS, cs.min, 'min')}
@@ -1028,7 +1036,12 @@ function csSend() {
   cs.busy = true; cs.err = ''; drawCs();
   try { localStorage.setItem('dc_cs', JSON.stringify({ res: cs.res, after: cs.after, min: cs.min, a: cs.a, b: cs.b, range: cs.range, sim: cs.sim || 0 })); } catch (x) {}
   const q = { rows: JSON.stringify(R.map(r => r.key)), kind: cs.res ? 'res' : 'now', at: at, min: cs.min, a: cs.a, b: cs.b, sim: R.some(r => r.twin) ? (cs.sim || 0) : 0 };
-  post_({ act: 'new', p: q }).then(x => {
+  q.slots = Object.fromEntries(R.map(r => {   // V266: 듀얼 SIM 폰에서 한 줄만 고르면 그 SIM, 두 줄이면 고른 방식(바로 시작의 '기본'은 번갈아)
+    const picked = data.rows.filter(x => x.pk === r.pk && sel.has(x.key));
+    return [r.key, !r.twin ? 0 : picked.length === 1 ? Number(r.sim) : (cs.sim || (cs.res ? 0 : 3))];
+  }));
+  const send = cs.res ? post_({ act: 'new', p: q }) : post_({ act: 'urgent', p: q }).then(x => x.error === 'act' ? post_({ act: 'new', p: q }) : x);   // 옛 서버면 기존 방식
+  send.then(x => {
     if (!x.ok) { cs.busy = false; cs.err = '보내지 못했어요: ' + (x.error || ''); drawCs(); return; }
     setSel(false); load();
   }).catch(er => { cs.busy = false; cs.err = '보내지 못했어요: ' + er; drawCs(); });
@@ -1138,3 +1151,4 @@ else { load();
 setInterval(() => { if (!document.hidden) load(); }, POLL_SEC * 1000);   // 화면이 숨겨진 동안은 쉼
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); }); }
 </script></body></html>
+
