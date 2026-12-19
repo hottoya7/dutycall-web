@@ -148,6 +148,11 @@ table.tb{table-layout:fixed}.tb th,.tb td{padding:9px 2px;white-space:nowrap;ove
 @media (prefers-color-scheme:light){.ln.al2 *,.tb tr.al2 td{color:#b71c1c}}
 .acc{background:var(--card);border:1.5px solid var(--line);border-radius:12px;margin:0 0 8px;overflow:hidden;font-size:12.5px}.acc.nw{border-color:#8a3b3b}.acc .ah{display:flex;align-items:center;gap:8px;padding:11px 12px;cursor:pointer;min-height:44px}.acc .ah b{font-size:13.5px}.acc .ah .dt{width:8px;height:8px;border-radius:50%;background:var(--red);flex:none}.acc .ah .nb{background:var(--red);color:#fff;font-size:11px;font-weight:700;border-radius:9px;padding:1px 7px}.acc .ah .ac{margin-left:auto;color:var(--sub);font-size:12px;white-space:nowrap}.acc .ai{border-top:1px solid var(--line);padding:8px 12px;line-height:1.5}.acc .ai.nw{background:rgba(239,83,80,.10)}.acc .a1{display:flex;gap:6px;align-items:center}.acc .a1 .tm{margin-left:auto;color:var(--sub);font-size:11.5px;white-space:nowrap}.acc .tg{font-size:10.5px;border-radius:6px;padding:0 6px;font-weight:700;flex:none}.acc .tr{background:rgba(239,83,80,.25);color:#ff8a80}.acc .ta{background:rgba(255,167,38,.25);color:#ffcc80}.acc .tx{background:var(--line);color:var(--sub)}.acc .a2{color:var(--sub)}.acc .af{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:8px 12px;color:var(--sub);font-size:12px}.acc .af button{border:0;background:var(--bg);color:var(--tx);border-radius:9px;padding:0 12px;min-height:40px;font-size:13px;cursor:pointer}@media (prefers-color-scheme:light){.acc .tr{color:#c62828}.acc .ta{color:#b26a00}}
 .alb{border:2px solid;border-radius:12px;padding:9px 12px;margin:0 0 8px;font-size:12.5px}.alb b{display:block;font-size:13px;margin-bottom:3px}.alb span{display:block;line-height:1.7;cursor:pointer}.alb span::after{content:' ›';color:var(--sub)}.alb.al1{background:rgba(255,167,38,.22);border-color:#ffa726}.alb.al2{background:rgba(229,57,53,.22);border-color:#e53935}.alb.al2 *{color:#ffb4ae}@media (prefers-color-scheme:light){.alb.al2 *{color:#b71c1c}}.gp{scroll-margin-top:90px}
+.alb.st1{background:rgba(59,130,246,.18);border-color:#3b82f6}.alb.st2{background:rgba(34,197,94,.18);border-color:#22c55e}
+.pst.st1{border:2px solid #3b82f6}.pst.st2{border:2px solid #22c55e}
+.ln.st1,.ln.st1.open,.tb tr.st1{background:rgba(59,130,246,.18)}.ln.st2,.ln.st2.open,.tb tr.st2{background:rgba(34,197,94,.18)}
+.tl.hs{height:70px}.tl .sk{position:absolute;top:21px;width:11px;height:11px;margin-left:-5.5px;transform:rotate(45deg);background:#3b82f6;box-shadow:0 0 0 2px var(--card);z-index:1}
+.tl .sl{position:absolute;top:54px;font-size:11px;font-weight:700;color:#3b82f6;white-space:nowrap;transform:translateX(-50%)}.tl .sk.s2{background:#22c55e}.tl .sl.s2{color:#22c55e}
 /* 2026-11-29 다크 모드 A안(차분한 먹색): 바탕·카드·제목줄은 무채색, 색은 상태에만. 밝은 모드는 영향 없음 */
 @media (prefers-color-scheme:dark){
 :root{--bg:#111214;--card:#1b1d21;--line:#2b2e34;--sub:#9298a3}
@@ -499,7 +504,7 @@ function grpPeriod(list) {   // V118: 같은 그룹은 날짜가 같음 → 회�
 const chgSoon = p => { if (!(p.change > 0)) return false; const n = Math.floor(D9(p.change) / 86400000) - Math.floor(D9(Date.now()) / 86400000); return n >= 0 && n <= 7; };   // V118: 요금제 변경일 D-7 이내
 const dNo = t => Math.floor(D9(t) / 86400000);   // 한국 날짜 번호
 const alD = t => { if (!(t > 0)) return 0; const n = dNo(t) - dNo(Date.now()); return n === 0 ? 2 : n >= 1 && n <= 3 ? 1 : 0; };   // V128: 변경일·해지일 경고 1=D-3~전날(주황) 2=당일(빨강)
-const alRow = r => { const p = grpPeriod(data.rows.filter(x => x.group === r.group)); const l = p ? Math.max(alD(p.change), alD(p.cancel)) : 0; return l ? ' al' + l : ''; };
+const alRow = r => { const p = grpPeriod(data.rows.filter(x => x.group === r.group)); const l = p ? Math.max(alD(p.change), alD(p.cancel)) : 0; if (l) return ' al' + l; const s = p ? alD(p.star) : 0; return s ? ' st' + s : ''; };   // V268: 별입금일은 1=D-3~전날(파랑) 2=당일(초록), 변경·해지 경고가 우선
 const ymdK = t => { const d = D9(t); return d.getUTCFullYear() + '.' + String(d.getUTCMonth() + 1).padStart(2, '0') + '.' + String(d.getUTCDate()).padStart(2, '0'); };
 const shK = t => { const d = D9(t), y = D9(Date.now()).getUTCFullYear(); return (d.getUTCFullYear() === y ? '' : String(d.getUTCFullYear()).slice(2) + '/') + (d.getUTCMonth() + 1) + '/' + d.getUTCDate(); };
 function periodHtml(p) {   // V118: ⓘ를 누르면 제목줄 아래에 펼쳐지는 회선 기간(막대 + 카드 3개)
@@ -514,13 +519,19 @@ function periodHtml(p) {   // V118: ⓘ를 누르면 제목줄 아래에 펼쳐�
   const hd = T < a ? `가입 <b>D-${a - T}</b>` : T >= z ? '<b>해지 가능일 지남</b>' : `가입 <b>${T - a}일째</b>`;
   const tp = at(T), cp = ch ? at(ch) : -1;
   return `<div class="pd"><div class="pdh"><b>회선 기간</b><span>${hd}</span></div>
-   <div class="tl"><span class="lb" style="left:0">가입 ${shK(p.open)}</span>${cp >= 0 ? `<span class="lb" style="left:${clamp(cp, 24, 76)}%;transform:translateX(-50%)">요금제 변경 ${shK(p.change)}</span>` : ''}<span class="lb" style="right:0">해지 ${shK(p.cancel)}</span>
+   <div class="tl${p.star > 0 ? ' hs' : ''}">${starMark(p, at, clamp)}<span class="lb" style="left:0">가입 ${shK(p.open)}</span>${cp >= 0 ? `<span class="lb" style="left:${clamp(cp, 24, 76)}%;transform:translateX(-50%)">요금제 변경 ${shK(p.change)}</span>` : ''}<span class="lb" style="right:0">해지 ${shK(p.cancel)}</span>
    <div class="tr"><i style="width:${tp}%"></i></div>${cp >= 0 ? `<span class="tk" style="left:${cp}%"></span>` : ''}<span class="dt" style="left:${tp}%"></span><span class="td" style="left:${clamp(tp, 5, 95)}%">오늘</span></div>
    <div class="pc">${card(0, '가입일', p.open, T >= a ? `<span class="d">${T - a}일 경과</span>` : dd(a))}${card(1, '요금제 변경일', p.change, ch ? (soon ? `<span class="d f soon">${ch === T ? '오늘' : 'D-' + (ch - T)} · 곧 변경</span>` : dd(ch)) : '<span class="d">-</span>')}${card(2, '해지일', p.cancel, z === T ? '<span class="d f">오늘 · 해지</span>' : z > T && z - T <= 3 ? `<span class="d f">D-${z - T} · 곧 해지</span>` : dd(z))}</div>${starHtml(p, dd)}</div>`;
 }
+function starMark(p, at, clamp) {   // V268: 막대 위 별입금일 위치(마름모)와 날짜. 가입~해지 밖이면 끝에 붙음
+  if (!(p.star > 0)) return '';
+  const x = at(dNo(p.star)), c = alD(p.star) === 2 ? ' s2' : '';
+  return `<span class="sk${c}" style="left:${x}%"></span><span class="sl${c}" style="left:${clamp(x, 12, 88)}%">별입금 ${shK(p.star)}</span>`;
+}
 function starHtml(p, dd) {   // V268: 회선 기간 아래 별입금 날짜·금액 한 줄
   if (!(p.star > 0) && !(p.starAmt > 0)) return '';
-  return `<div class="pst"><span class="k">별입금</span><b>${p.star > 0 ? ymdK(p.star) : '-'}</b><b>${p.starAmt > 0 ? Number(p.starAmt).toLocaleString('ko-KR') + '원' : ''}</b>${p.star > 0 ? dd(dNo(p.star)) : ''}</div>`;
+  const l = alD(p.star);
+  return `<div class="pst${l ? ' st' + l : ''}"><span class="k">별입금</span><b>${p.star > 0 ? ymdK(p.star) : '-'}</b><b>${p.starAmt > 0 ? Number(p.starAmt).toLocaleString('ko-KR') + '원' : ''}</b>${p.star > 0 ? dd(dNo(p.star)) : ''}</div>`;
 }
 function groupHtml(g) {
   const bad = g.list.filter(r => r.level === 0).length, warn = g.list.filter(r => r.level === 1).length;
@@ -544,10 +555,18 @@ function albHtml(R) {   // V127: 관리자용 모음 알림 — 변경일·해�
     [['change', '요금제 변경일'], ['cancel', '해지일']].forEach(([k, nm]) => { const l = alD(p[k]); if (!l) return;
       const id = l + '|' + nm + '|' + dNo(p[k]); if (!m.has(id)) m.set(id, { l, nm, t: p[k], g: [], n: 0 });
       const x = m.get(id); x.g.push(g.name); x.n += g.list.length; }); });
-  const it = [...m.values()]; if (!it.length) return '';
+  const it = [...m.values()];
   const box = l => { const a = it.filter(x => x.l === l); if (!a.length) return '';
     return `<div class="alb al${l}"><b>${l === 2 ? '오늘 · 요금제 변경 / 해지' : '3일 안 · 요금제 변경 / 해지 예정'}</b>` +
       a.map(x => `<span data-ag="${E(x.g.join('|'))}">${E(x.g.join(' · '))}그룹 · ${x.n}회선 ${x.nm}${l === 1 ? ' (' + mdK(x.t) + ')' : ''}</span>`).join('') + '</div>'; };
+  return box(2) + box(1) + starAlb(R);
+}
+function starAlb(R) {   // V268: 별입금일 D-3~당일 알림 — 당일 초록, 3일 안 파랑
+  const it = [];
+  groups(R).forEach(g => { const p = grpPeriod(g.list), l = p ? alD(p.star) : 0; if (l) it.push({ l, g: g.name, t: p.star, a: p.starAmt }); });
+  const box = l => { const a = it.filter(x => x.l === l); if (!a.length) return '';
+    return `<div class="alb st${l}"><b>${l === 2 ? '오늘 · 별입금' : '3일 안 · 별입금 예정'}</b>` +
+      a.map(x => `<span data-ag="${E(x.g)}">${E(x.g)}그룹 · 별입금${l === 1 ? ' (' + mdK(x.t) + ')' : ''}${x.a > 0 ? ' · ' + Number(x.a).toLocaleString('ko-KR') + '원' : ''}</span>`).join('') + '</div>'; };
   return box(2) + box(1);
 }
 function renderMain() {
