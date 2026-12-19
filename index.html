@@ -152,7 +152,7 @@ table.tb{table-layout:fixed}.tb th,.tb td{padding:9px 2px;white-space:nowrap;ove
 .pst.st1{border:2px solid #3b82f6}.pst.st2{border:2px solid #22c55e}
 .ln.st1,.ln.st1.open,.tb tr.st1{background:rgba(59,130,246,.18)}.ln.st2,.ln.st2.open,.tb tr.st2{background:rgba(34,197,94,.18)}
 .tl.hs{height:70px}.tl .sk{position:absolute;top:21px;width:11px;height:11px;margin-left:-5.5px;transform:rotate(45deg);background:#3b82f6;box-shadow:0 0 0 2px var(--card);z-index:1}
-.tl .sl{position:absolute;top:54px;font-size:11px;font-weight:700;color:#3b82f6;white-space:nowrap;transform:translateX(-50%)}.tl .sk.s2{background:#22c55e}.tl .sl.s2{color:#22c55e}
+.tl .sl.low{top:54px}.tl .sl{position:absolute;top:38px;font-size:11px;font-weight:700;color:#3b82f6;white-space:nowrap;transform:translateX(-50%)}.tl .sk.s2{background:#22c55e}.tl .sl.s2{color:#22c55e}
 /* 2026-11-29 다크 모드 A안(차분한 먹색): 바탕·카드·제목줄은 무채색, 색은 상태에만. 밝은 모드는 영향 없음 */
 @media (prefers-color-scheme:dark){
 :root{--bg:#111214;--card:#1b1d21;--line:#2b2e34;--sub:#9298a3}
@@ -519,14 +519,15 @@ function periodHtml(p) {   // V118: ⓘ를 누르면 제목줄 아래에 펼쳐�
   const hd = T < a ? `가입 <b>D-${a - T}</b>` : T >= z ? '<b>해지 가능일 지남</b>' : `가입 <b>${T - a}일째</b>`;
   const tp = at(T), cp = ch ? at(ch) : -1;
   return `<div class="pd"><div class="pdh"><b>회선 기간</b><span>${hd}</span></div>
-   <div class="tl${p.star > 0 ? ' hs' : ''}">${starMark(p, at, clamp)}<span class="lb" style="left:0">가입 ${shK(p.open)}</span>${cp >= 0 ? `<span class="lb" style="left:${clamp(cp, 24, 76)}%;transform:translateX(-50%)">요금제 변경 ${shK(p.change)}</span>` : ''}<span class="lb" style="right:0">해지 ${shK(p.cancel)}</span>
+   <div class="tl${starLow(p, at, clamp, tp) ? ' hs' : ''}">${starMark(p, at, clamp, tp)}<span class="lb" style="left:0">가입 ${shK(p.open)}</span>${cp >= 0 ? `<span class="lb" style="left:${clamp(cp, 24, 76)}%;transform:translateX(-50%)">요금제 변경 ${shK(p.change)}</span>` : ''}<span class="lb" style="right:0">해지 ${shK(p.cancel)}</span>
    <div class="tr"><i style="width:${tp}%"></i></div>${cp >= 0 ? `<span class="tk" style="left:${cp}%"></span>` : ''}<span class="dt" style="left:${tp}%"></span><span class="td" style="left:${clamp(tp, 5, 95)}%">오늘</span></div>
    <div class="pc">${card(0, '가입일', p.open, T >= a ? `<span class="d">${T - a}일 경과</span>` : dd(a))}${card(1, '요금제 변경일', p.change, ch ? (soon ? `<span class="d f soon">${ch === T ? '오늘' : 'D-' + (ch - T)} · 곧 변경</span>` : dd(ch)) : '<span class="d">-</span>')}${card(2, '해지일', p.cancel, z === T ? '<span class="d f">오늘 · 해지</span>' : z > T && z - T <= 3 ? `<span class="d f">D-${z - T} · 곧 해지</span>` : dd(z))}</div>${starHtml(p, dd)}</div>`;
 }
-function starMark(p, at, clamp) {   // V268: 막대 위 별입금일 위치(마름모)와 날짜. 가입~해지 밖이면 끝에 붙음
+const starLow = (p, at, clamp, tp) => p.star > 0 && Math.abs(clamp(at(dNo(p.star)), 12, 88) - clamp(tp, 5, 95)) < 18;   // '오늘' 글자와 겹치면 한 줄 아래
+function starMark(p, at, clamp, tp) {   // V268: 막대 위 별입금일 위치(마름모)와 날짜. 가입~해지 밖이면 끝에 붙음
   if (!(p.star > 0)) return '';
   const x = at(dNo(p.star)), c = alD(p.star) === 2 ? ' s2' : '';
-  return `<span class="sk${c}" style="left:${x}%"></span><span class="sl${c}" style="left:${clamp(x, 12, 88)}%">별입금 ${shK(p.star)}</span>`;
+  return `<span class="sk${c}" style="left:${x}%"></span><span class="sl${c}${starLow(p, at, clamp, tp) ? ' low' : ''}" style="left:${clamp(x, 12, 88)}%">별입금 ${shK(p.star)}</span>`;
 }
 function starHtml(p, dd) {   // V268: 회선 기간 아래 별입금 날짜·금액 한 줄
   if (!(p.star > 0) && !(p.starAmt > 0)) return '';
