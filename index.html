@@ -80,6 +80,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}th{color:var(--sub);fon
 .pc{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
 .pc>div{background:var(--bg);border:1.5px solid transparent;border-radius:10px;padding:8px 4px;text-align:center}
 .pc>div.nx2{border-color:#7c8cf8}
+.pst{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;justify-content:center;background:var(--bg);border-radius:10px;padding:8px;margin-top:6px;font-size:13.5px}.pst .k{font-size:11px;color:var(--sub)}.pst .d{font-size:11.5px;color:var(--sub)}.pst .d.f{color:#7c8cf8;font-weight:700}
 .pc .k{font-size:11px;color:var(--sub)}.pc b{display:block;font-size:13.5px;margin:3px 0 2px;white-space:nowrap}.pc .d{font-size:11.5px;color:var(--sub)}.pc .d.f{color:#7c8cf8;font-weight:700}
 @media (prefers-color-scheme:light){.ib i{border-color:#3b5bdb;color:#3b5bdb}.ib.on i{background:#3b5bdb;color:#fff}.tl .tr i{background:#3b5bdb}.tl .td,.pc .d.f{color:#3b5bdb}.pc>div{background:var(--bg)}.pc>div.nx2{border-color:#3b5bdb}}
 .nt{position:relative}.nt::after{content:'';position:absolute;inset:-9px -8px}
@@ -491,7 +492,9 @@ function groups(R) {
 }
 function grpPeriod(list) {   // V118: 같은 그룹은 날짜가 같음 → 회선 기간을 보낸 첫 줄 사용(옛 앱 폰만 있으면 없음)
   const r = list.find(x => x.open > 0 && x.cancel > x.open);
-  return r ? { open: r.open, change: r.change, cancel: r.cancel } : null;
+  if (!r) return null;
+  const s = list.find(x => x.star > 0 || x.starAmt > 0) || {};   // V268: 별입금 (V268 미만 폰은 안 보냄)
+  return { open: r.open, change: r.change, cancel: r.cancel, star: s.star || 0, starAmt: s.starAmt || 0 };
 }
 const chgSoon = p => { if (!(p.change > 0)) return false; const n = Math.floor(D9(p.change) / 86400000) - Math.floor(D9(Date.now()) / 86400000); return n >= 0 && n <= 7; };   // V118: 요금제 변경일 D-7 이내
 const dNo = t => Math.floor(D9(t) / 86400000);   // 한국 날짜 번호
@@ -513,7 +516,11 @@ function periodHtml(p) {   // V118: ⓘ를 누르면 제목줄 아래에 펼쳐�
   return `<div class="pd"><div class="pdh"><b>회선 기간</b><span>${hd}</span></div>
    <div class="tl"><span class="lb" style="left:0">가입 ${shK(p.open)}</span>${cp >= 0 ? `<span class="lb" style="left:${clamp(cp, 24, 76)}%;transform:translateX(-50%)">요금제 변경 ${shK(p.change)}</span>` : ''}<span class="lb" style="right:0">해지 ${shK(p.cancel)}</span>
    <div class="tr"><i style="width:${tp}%"></i></div>${cp >= 0 ? `<span class="tk" style="left:${cp}%"></span>` : ''}<span class="dt" style="left:${tp}%"></span><span class="td" style="left:${clamp(tp, 5, 95)}%">오늘</span></div>
-   <div class="pc">${card(0, '가입일', p.open, T >= a ? `<span class="d">${T - a}일 경과</span>` : dd(a))}${card(1, '요금제 변경일', p.change, ch ? (soon ? `<span class="d f soon">${ch === T ? '오늘' : 'D-' + (ch - T)} · 곧 변경</span>` : dd(ch)) : '<span class="d">-</span>')}${card(2, '해지일', p.cancel, z === T ? '<span class="d f">오늘 · 해지</span>' : z > T && z - T <= 3 ? `<span class="d f">D-${z - T} · 곧 해지</span>` : dd(z))}</div></div>`;
+   <div class="pc">${card(0, '가입일', p.open, T >= a ? `<span class="d">${T - a}일 경과</span>` : dd(a))}${card(1, '요금제 변경일', p.change, ch ? (soon ? `<span class="d f soon">${ch === T ? '오늘' : 'D-' + (ch - T)} · 곧 변경</span>` : dd(ch)) : '<span class="d">-</span>')}${card(2, '해지일', p.cancel, z === T ? '<span class="d f">오늘 · 해지</span>' : z > T && z - T <= 3 ? `<span class="d f">D-${z - T} · 곧 해지</span>` : dd(z))}</div>${starHtml(p, dd)}</div>`;
+}
+function starHtml(p, dd) {   // V268: 회선 기간 아래 별입금 날짜·금액 한 줄
+  if (!(p.star > 0) && !(p.starAmt > 0)) return '';
+  return `<div class="pst"><span class="k">별입금</span><b>${p.star > 0 ? ymdK(p.star) : '-'}</b><b>${p.starAmt > 0 ? Number(p.starAmt).toLocaleString('ko-KR') + '원' : ''}</b>${p.star > 0 ? dd(dNo(p.star)) : ''}</div>`;
 }
 function groupHtml(g) {
   const bad = g.list.filter(r => r.level === 0).length, warn = g.list.filter(r => r.level === 1).length;
