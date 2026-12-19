@@ -26,7 +26,7 @@
 table{width:100%;border-collapse:collapse;font-size:12px}th{color:var(--sub);font-weight:400;text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}td{padding:8px 4px;border-bottom:1px solid var(--line)}
 .gp{background:var(--card);border-radius:10px;margin-bottom:8px;overflow:hidden}
 .gh{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line);font-weight:700;cursor:pointer}
-.gh span{font-weight:400;font-size:11px;color:var(--sub)}.gp.shut .ln{display:none}.gp.shut .gh{border-bottom:0}
+.gh span{font-weight:400;font-size:11px;color:var(--sub)}.gp.shut .ln,.gp.po .ln{display:none}.gp.shut .gh{border-bottom:0}
 /* V117: 그룹 제목줄 B안 — 파란 톤 배경 + 파랑 글자(카드·상태색과 구분) */
 .gh{background:rgba(124,140,248,.2);color:#8c9cf8}
 @media (prefers-color-scheme:light){.gh{background:rgba(59,91,219,.1);color:#3b5bdb}}
@@ -217,7 +217,7 @@ const pct = (a, b) => b > 0 ? Math.min(100, Math.round(a * 100 / b)) : 0;
 const goalBar = r => { const a = r.needCnt > 0 ? pct(r.cnt, r.needCnt) : null, b = r.needMin > 0 ? pct(r.min, r.needMin) : null; const v = [a, b].filter(x => x !== null); const lo = v.length ? Math.min(...v) : 0, hi = v.length ? Math.max(...v) : 0; const k = hi > 0 ? Math.round(lo * 100 / hi) : 100; return `<div class="bar"><i style="width:${hi}%;background:linear-gradient(to right,var(--c) ${k}%,color-mix(in srgb,var(--c) 32%,transparent) ${k}%)"></i></div>`; };
 const fmtMB = m => m >= 1000 ? (m / 1000).toFixed(2) + 'GB' : m + 'MB';   // 앱과 같은 1000 기준
 const names = ['● 확인 필요', '● 주의', '● 정상'], cls = ['l0','l1','l2'];
-const shut = new Set(); let armed = null; const openRc = new Set(); const openUp = new Set(); let sheetKey = null; const pInfo = new Set();   // V118: ⓘ 회선 기간을 펼친 그룹   // V115: 최근 통화 펼침 · 다음 통화 창
+const shut = new Set(); let armed = null; const openRc = new Set(); const openUp = new Set(); let sheetKey = null; const pInfo = new Set(); const pOnly = new Set();   /* ⓘ 길게 누름: 회선 줄을 숨기고 회선 기간만 */   // V118: ⓘ 회선 기간을 펼친 그룹   // V115: 최근 통화 펼침 · 다음 통화 창
 const SETUP_ITEMS = [['perm','권한'],['loc','위치'],['bat','배터리 최적화'],['ovl','다른 앱 위 표시'],['fsi','전체 화면 알림'],['use','사용 정보'],['dnd','방해 금지']];   // 설정 점검 표시 항목 (V108)
 function chips(r) { return ''; }   // V109: 배터리·설정 미비 칩 삭제 → 배터리는 오른쪽 시각 아래, 설정 미비는 사유 줄로
 const CK = '<svg class="gok" viewBox="0 0 12 12" aria-label="달성"><circle cx="6" cy="6" r="6" fill="#22c55e"/><path d="M3.2 6.3l1.9 1.9 3.7-4" fill="none" stroke="#06210f" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';   // V142: 목표 달성 표시
@@ -414,7 +414,7 @@ function drawCh() {   // V127: 통화 예정·최근 통화 목록 창(바깥·�
 function goLine(key) {   // V127: 표·목록 창의 줄 → 카드 목록의 그 회선(그룹·상세 펼침, 잠깐 테두리 강조)
   const r = data && data.rows.find(x => x.key === key); if (!r) return;
   chOpen = false; mode = 'list'; $('bL').className = 'on'; $('bT').className = '';
-  shut.delete(r.group); open.add(key); render();
+  shut.delete(r.group); pOnly.delete(r.group); open.add(key); render();
   const el = [...document.querySelectorAll('.ln')].find(x => x.dataset.id === key); if (!el) return;
   el.scrollIntoView({ block: 'start' }); el.classList.add('hl'); setTimeout(() => el.classList.remove('hl'), 1800);
 }function nextBox(r) {   // V115: 다음 통화 예정 — ▶ 시각을 누르면 아래에서 올라오는 창에 표시
@@ -546,10 +546,10 @@ function starHtml(p, dd) {   // V268: 회선 기간 아래 별입금 날짜·금
 function groupHtml(g) {
   const bad = g.list.filter(r => r.level === 0).length, warn = g.list.filter(r => r.level === 1).length;
   const info = g.list.length + '회선 · ' + (bad ? '확인 필요 ' + bad : warn ? '주의 ' + warn : '정상');
-  const sh = shut.has(g.name) ? ' shut' : '';
+  const sh = shut.has(g.name) ? ' shut' : '', po = pOnly.has(g.name) && !sel ? ' po' : '';
   const p = grpPeriod(g.list), io = p && pInfo.has(g.name);   // V118: ⓘ 회선 기간 (제목줄 누름=접기·펼치기 그대로, ⓘ만 기간 막대)
   const ib = p ? `<button class="ib${io ? ' on' : ''}" data-pi="${E(g.name)}" aria-label="회선 기간 ${io ? '닫기' : '보기'}${chgSoon(p) ? ' · 요금제 변경 임박' : ''}" aria-expanded="${io ? 'true' : 'false'}"><i>i</i>${chgSoon(p) ? '<u></u>' : ''}</button>` : '';
-  return `<div class="gp${sh}" data-g="${E(g.name)}"><div class="gh" role="button" aria-expanded="${sh ? 'false' : 'true'}"><div class="gn">${E(g.name)}</div>${sel ? (() => { const L = g.list.filter(canSel), n = L.filter(r => sel.has(r.key)).length, st = L.length && n === L.length ? ' on' : n ? ' part' : ''; return L.length ? `<button class="ga" data-ga="${E(g.name)}" aria-label="${E(g.name)} 전체 ${st === ' on' ? '해제' : '선택'}"><span class="ck${st}"></span>전체</button>` : ''; })() : ib}<span class="gi">${info}</span><span class="cv">${sh ? '▸' : '▾'}</span></div>${io ? periodHtml(p) : ''}${g.list.map(line).join('')}</div>`;
+  return `<div class="gp${sh}${po}" data-g="${E(g.name)}"><div class="gh" role="button" aria-expanded="${sh || po ? 'false' : 'true'}"><div class="gn">${E(g.name)}</div>${sel ? (() => { const L = g.list.filter(canSel), n = L.filter(r => sel.has(r.key)).length, st = L.length && n === L.length ? ' on' : n ? ' part' : ''; return L.length ? `<button class="ga" data-ga="${E(g.name)}" aria-label="${E(g.name)} 전체 ${st === ' on' ? '해제' : '선택'}"><span class="ck${st}"></span>전체</button>` : ''; })() : ib}<span class="gi">${info}</span><span class="cv">${sh || po ? '▸' : '▾'}</span></div>${io ? periodHtml(p) : ''}${g.list.map(line).join('')}</div>`;
 }
 function drawSheet() {   // V115: ▶ 다음 통화 시각을 누르면 뜨는 창(바깥·✕ 누르면 닫힘)
   let el = $('sh');
@@ -818,8 +818,8 @@ document.addEventListener('click', e => {
     else { armed = k; render(); setTimeout(() => { if (armed === k) { armed = null; render(); } }, 4000); }
     return; }
   const ag = e.target.closest('[data-ag]'); if (ag) { const gs = ag.dataset.ag.split('|'); if (mode !== 'list') { mode = 'list'; $('bL').className = 'on'; $('bT').className = ''; } gs.forEach(n => pInfo.add(n)); render(); const el = document.querySelector(`.gp[data-g="${CSS.escape(gs[0])}"]`); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }   // V127: 모음 알림 → 그 그룹 기간 펼침
-  const pi = e.target.closest('.ib'); if (pi) { const n = pi.dataset.pi; pInfo.has(n) ? pInfo.delete(n) : pInfo.add(n); render(); return; }   // V118: ⓘ는 제목줄 접기와 따로
-  const h = e.target.closest('.gh'); if (h) { const n = h.parentNode.dataset.g; shut.has(n) ? shut.delete(n) : shut.add(n); render(); return; }
+  const pi = e.target.closest('.ib'); if (pi) { const n = pi.dataset.pi; pOnly.delete(n); pInfo.has(n) ? pInfo.delete(n) : pInfo.add(n); render(); return; }   // V118: ⓘ는 제목줄 접기와 따로
+  const h = e.target.closest('.gh'); if (h) { const n = h.parentNode.dataset.g; if (h.parentNode.classList.contains('po')) { pOnly.delete(n); shut.delete(n); } else shut.has(n) ? shut.delete(n) : shut.add(n); render(); return; }
   const l = e.target.closest('.ln'); if (l && e.target.closest('.lh')) { const id = l.dataset.id; open.has(id) ? open.delete(id) : open.add(id); l.classList.toggle('open'); syncBC(); }
 });
 // V116: 상세 접기 / 모두 펼치기 (열린 회선 상세가 있으면 '상세 접기', 없으면 '모두 펼치기')
@@ -835,6 +835,7 @@ function syncBC() {
 }
 $('bC').onclick = () => {
   if (!data) return;
+  pOnly.clear();
   if (nOpen()) { open.clear(); openRc.clear(); openUp.clear(); }
   else { shut.clear(); data.rows.forEach(r => open.add(r.key)); }
   render();
@@ -1164,8 +1165,8 @@ let lpT = null, lpX = 0, lpY = 0;   // 줄 길게 누르기 → 선택 모드
 document.addEventListener('pointerdown', e => {
   if (!e.isPrimary) { if (lpT) { clearTimeout(lpT); lpT = null; } return; }   // 두 번째 손가락(세 손가락 캡처 등) → 길게 누르기 취소
   lpFired = false;   // 새로 누르면 이전 길게 누르기의 '클릭 무시'는 끝
-  const ib = e.target.closest('.ib'); if (ib && data) { lpX = e.clientX; lpY = e.clientY;   // V220: 아무 ⓘ나 길게 누르면 모든 그룹의 회선 기간 펼치기·접기
-    lpT = setTimeout(() => { lpT = null; const ns = [...document.querySelectorAll('.ib')].map(b => b.dataset.pi), all = ns.every(n => pInfo.has(n)); ns.forEach(n => all ? pInfo.delete(n) : pInfo.add(n)); lpFired = true; render(); try { navigator.vibrate && navigator.vibrate(20); } catch (x) {} }, 550);
+  const ib = e.target.closest('.ib'); if (ib && data) { lpX = e.clientX; lpY = e.clientY;   // V220: 아무 ⓘ나 길게 누르면 모든 그룹의 회선 기간만 보기(회선 줄 숨김)·원래대로
+    lpT = setTimeout(() => { lpT = null; if (pOnly.size) { pOnly.clear(); pInfo.clear(); } else { document.querySelectorAll('.ib').forEach(b => pInfo.add(b.dataset.pi)); document.querySelectorAll('.gp').forEach(x => pOnly.add(x.dataset.g)); } lpFired = true; render(); try { navigator.vibrate && navigator.vibrate(20); } catch (x) {} }, 550);
     return; }
   const lh = e.target.closest('.lh'); if (!lh || sel || !data || !data.canDel || mode !== 'list') return;
   const k = lh.parentNode.dataset.id; lpX = e.clientX; lpY = e.clientY;
