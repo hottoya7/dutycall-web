@@ -980,13 +980,15 @@ function updRows() { return phoneRows().filter(r => r.verNum >= 216 && !isLatest
 function updClick() {
   if (updBusy) return;
   const rows = updRows().map(r => r.key); if (!rows.length) return;
+  const allOk = data.rows.filter(canSel);   // V279: 전체 선택으로 누르면 보기 전용(관리자) 폰 자신도 업데이트
+  const self = allOk.length > 0 && allOk.every(r => sel.has(r.key)) && !!(window.DutyBar && typeof window.DutyBar.canSelfUpdate === 'function' && window.DutyBar.canSelfUpdate());
   let box = $('ut'); if (!box) { box = document.createElement('div'); box.id = 'ut'; box.className = 'ut'; document.body.appendChild(box); }
   const el = document.createElement('div'); el.className = 'ui';
-  el.innerHTML = `<span>${rows.length}대 업데이트 보냄 예정</span><button data-upun="1">되돌리기 (5)</button>`;
+  el.innerHTML = `<span>${rows.length}대 업데이트 보냄 예정${self ? ' + 이 폰' : ''}</span><button data-upun="1">되돌리기 (5)</button>`;
   box.appendChild(el);
   let left = 5;
   updBusy = true; updMsg = '';
-  updPend = { rows: rows, sig: phoneRows().map(r => r.key).sort().join(), el: el, t: setTimeout(() => updSend(false), 5000), i: setInterval(() => { if (--left > 0) el.querySelector('button').textContent = '되돌리기 (' + left + ')'; }, 1000) };
+  updPend = { rows: rows, self: self, sig: phoneRows().map(r => r.key).sort().join(), el: el, t: setTimeout(() => updSend(false), 5000), i: setInterval(() => { if (--left > 0) el.querySelector('button').textContent = '되돌리기 (' + left + ')'; }, 1000) };
   selBar();
 }
 function updToast(t) {   // V259: 알림 한 줄 (4초)
@@ -1002,6 +1004,7 @@ function updSend(leaving) {
   post_({ act: 'new', p: { rows: JSON.stringify(p.rows), kind: 'upd' } }, leaving).then(x => {
     if (!x.ok) return fail(x.error || '');
     updBusy = false;
+    if (p.self && !leaving) window.DutyBar.selfUpdate();   // V279: 다른 폰 명령이 전달된 뒤에 (설치하면 앱이 다시 시작됨)
     if (x.latest > 0) updToast((x.ids && x.ids.length ? x.ids.length + '대 업데이트 보냄 · ' : '') + x.latest + '대는 최신 버전입니다 (' + x.ver + ')');
     if (sel && phoneRows().map(r => r.key).sort().join() === p.sig) setSel(false); else if (sel) selBar();
     load();
