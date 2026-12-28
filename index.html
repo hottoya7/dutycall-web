@@ -194,10 +194,13 @@ body.selmode .ut{bottom:calc(146px + env(safe-area-inset-bottom))}   /* V220: �
 .ni.warn{background:#ffa726;color:#231500}.ln.al2 .ni.warn{color:#231500}
 .tb .nic{display:inline-flex;gap:2px;margin:0 0 0 4px;vertical-align:-3px}.tb .ni{width:17px;height:14px;border-radius:4px}.tb .ni svg{width:11px;height:11px}.tb .ni.off::after{left:2px;right:2px;top:6px}
 @media (prefers-color-scheme:light){.ni.on{color:#137a55}.ni.dt{color:#3b5bdb}}
-/* V294: 업데이트 보조 줄 · 구버전/수동 설치 배지 */
+/* V294/V295: 업데이트 보조 줄 · 2버튼 줄바꿈 · 구버전/수동 설치 배지 */
 .ln .n small.upd-sub{color:var(--sub);font-size:10.5px}
-.ln .n small.cl .cx+.cx{margin-left:3px}
-.vbd{display:inline-block;margin-left:4px;padding:0 5px;border-radius:6px;font-size:9.5px;font-weight:600;border:1px solid var(--line);color:var(--sub);vertical-align:1px;text-transform:none}
+.ln .n small.cl.cl2{flex-direction:column;align-items:flex-start;gap:4px;white-space:normal}
+.ln .n small.cl.cl2>span{width:100%;word-break:keep-all;overflow-wrap:anywhere}
+.ln .n small.cl .cbtns{display:flex;gap:6px;flex-wrap:nowrap}
+.ln .n small.cl .cx+.cx{margin-left:0}
+.vbd{display:block;width:max-content;margin:2px 0 0;padding:0 5px;border-radius:6px;font-size:9.5px;font-weight:600;border:1px solid var(--line);color:var(--sub);text-transform:none}
 .vbd.man{border-color:var(--amb);color:var(--amb)}
 </style></head><body>
 <div class="top"><b>통화체크 현황</b><small id="upd">불러오는 중…</small><button id="secB" aria-label="기기 승인·접근 기록" style="display:none"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z"/><path d="M12 8.5v4.2M12 15.8v.1"/></svg><u></u></button></div>
@@ -932,7 +935,7 @@ function mgmtHtml(r) {   // 상세: 지금 통화 · 마지막 지금 통화 · 
 }
 function tagSmall(r) {   // 줄 2번째 줄(상태) 칸: 보여 줄 원격 명령이 있으면 통화·업데이트를 각각 한 줄씩(취소 버튼도 각각), 아니면 서버 상태(파랑=지금 통화·예약)
   const C = cmdsOf(r.key), now = Date.now(), updHidden = r.twin && !r.main;   // V294: 듀얼 SIM 업데이트 중복 표시 제거(대표 줄만)
-  const sm = (cls, c, btn) => btn ? `<small class="${cls} cl"><span>${E(cmdLine(c))}</span>${btn}</small>` : `<small class="${cls}">${E(cmdLine(c))}</small>`;   // 취소 버튼은 항상 글 오른쪽(좁으면 글만 줄바꿈)
+  const sm = (cls, c, btn, wrap) => btn ? `<small class="${cls} cl${wrap ? ' cl2' : ''}"><span>${E(cmdLine(c))}</span>${wrap ? `<div class="cbtns">${btn}</div>` : btn}</small>` : `<small class="${cls}">${E(cmdLine(c))}</small>`;   // 취소 1개=우측, 버튼 2개=아랫줄
   const H = C.map(c => {
     const upd = c.kind === '업데이트', wait = c.st === '대기' || c.st === '전달';
     if (upd && updHidden) return '';
@@ -941,12 +944,14 @@ function tagSmall(r) {   // 줄 2번째 줄(상태) 칸: 보여 줄 원격 명�
     // 앱 업데이트 설치 중에는 '업데이트 필요' 대신 진행 문구 (30분이 지나면 cmdsOf 가 '미확인'으로 바꿈)
     if (upd && c.st === '시작') return sm(r.level === 0 ? 'upd-sub' : 'blue', c);
     if (sel) return '';
-    // 업데이트 실패·만료·미확인: 아직 옛 버전인 줄은 사유 + 재전송·닫기 버튼 (확인 필요/정상은 보조 톤으로)
+    // V295: 이미 최신 버전이면 이전 '새벽 업데이트 안 됨' / 실패 잔류 문구는 숨김
+    if (upd && topVer() > 0 && r.verNum >= topVer()) return '';
+    // 업데이트 실패·만료·미확인: 아직 옛 버전인 줄은 사유(윗줄) + 재전송·닫기 버튼(아랫줄)
     if (upd && (c.st === '거절' || c.st === '만료' || c.st === '미확인') && r.verNum < topVer()) {
       const btns = data.canDel ? `<button class="cx" data-ur="${E(r.key)}">재전송</button><button class="cx" data-ud="${E(c.id)}">닫기</button>` : '';
-      return sm(r.level === 2 ? 'upd-sub' : 'amb', c, btns);
+      return sm(r.level === 2 ? 'upd-sub' : 'amb', c, btns, !!btns);
     }
-    if (r.level === 2 && (c.st === '거절' || c.st === '만료') && now - (c.upd || c.made) < 1800000) return sm('amb', c);
+    if (!upd && r.level === 2 && (c.st === '거절' || c.st === '만료') && now - (c.upd || c.made) < 1800000) return sm('amb', c);
     return '';
   });
   // 한 명령이 보이면 진행 중인 다른 명령도 함께 보여 줌
